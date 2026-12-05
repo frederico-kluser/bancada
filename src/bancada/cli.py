@@ -174,8 +174,9 @@ def list_models(_: argparse.Namespace) -> int:
     from .app import Services
 
     services = Services()
+    services.catalog.refresh()
     table = Table(title="Models")
-    for column in ("id", "name", "kind", "params", "released", "engine", "quant", "on disk"):
+    for column in ("id", "name", "kind", "params", "released", "engine", "origin", "quant", "on disk"):
         table.add_column(column)
     for entry in services.models():
         default = next((f for f in entry.files if f.is_default), entry.files[0])
@@ -184,12 +185,202 @@ def list_models(_: argparse.Namespace) -> int:
             entry.name,
             entry.kind,
             f"{entry.params_b:g}B",
-            entry.release_date,
+            entry.release_date or "—",
             entry.engine,
+            "embutido" if entry.origin == "builtin" else "seu",
             default.quant,
             "[green]yes[/]" if entry.downloaded else "[dim]no[/]",
         )
     console.print(table)
+    hidden = services.catalog.hidden
+    if hidden:
+        names = ", ".join(sorted(hidden))
+        console.print(f"[dim]{len(hidden)} hidden: {names}[/]")
+        console.print("[dim]Bring one back with `bancada restore <id>`.[/]")
+    for problem in services.catalog.problems:
+        console.print(f"[yellow]Catalog problem:[/] {problem}")
+    console.print(f"[dim]Your models and hidden built-ins live in {services.paths.catalog}[/]")
+    return 0
+
+
+def _looks_like_path(text: str) -> bool:
+    from pathlib import Path
+
+    candidate = Path(text).expanduser()
+    return text.lower().endswith(".gguf") or candidate.exists()
+
+
+def _overrides(args: argparse.Namespace) -> dict:
+    """The flags that correct what Bancada detected, for both the link and the file."""
+    values: dict = {}
+    if args.name:
+        values["name"] = args.name.strip()
+    if args.kind:
+        values["kind"] = args.kind
+        values["capabilities"] = (
+            ["classification", "decision", "speed"]
+            if args.kind == "decision"
+            else [
+                "mcq",
+                "math",
+                "classification",
+                "decision",
+                "speed",
+            ]
+        )
+    if args.vendor:
+        values["vendor"] = args.vendor.strip()
+    if args.params is not None:
+        values["params_b"] = args.params
+    if args.license:
+        values["license"] = args.license.strip()
+    if args.released:
+        values["release_date"] = args.released
+    if args.description:
+        values["description"] = args.description.strip()
+    if args.languages:
+        values["languages"] = [item.strip() for item in args.languages.split(",") if item.strip()]
+    return values
+
+
+def _print_added(entry, what: str) -> None:  # type: ignore[no-untyped-def]
+    default = next((f for f in entry.files if f.is_default), entry.files[0])
+    console.print(f"[green]✓[/] {entry.name} [dim]({entry.id})[/] added from {what}.")
+    console.print(
+        f"  {entry.kind} · {entry.params_b:g}B · {entry.license} · "
+        f"{default.quant}{f' ({default.size_bytes:,} bytes)' if default.size_bytes else ''}"
+    )
+    for file in entry.files:
+        if file is not default:
+            size = f" ({file.size_bytes:,} bytes)" if file.size_bytes else ""
+            console.print(f"  [dim]also: {file.quant}{size}[/]")
+    console.print(f"  [dim]Remove it with `bancada remove {entry.id}`.[/]")
+
+
+def add(args: argparse.Namespace) -> int:
+    from . import hub, modelfiles
+    from .app import Services
+    from .catalog import CatalogModel
+
+    async def go() -> int:
+        services = Services()
+        source = args.source
+        if _looks_like_path(source):
+            facts = await asyncio.to_thread(modelfiles.inspect_path, source)
+            name = (args.name or facts.name).strip() or facts.name
+            model_id = args.id or services.catalog.new_id(name)
+            entry = modelfiles.entry_for(facts, model_id, **_overrides(args))
+            if not entry.release_date:
+                entry = entry.model_copy(update={"release_date": ""})
+            entry = entry.model_copy(update={"files": []})
+            destination = services.catalog.root(CatalogModel(entry))
+            files = await asyncio.to_thread(modelfiles.import_files, facts, destination)
+            entry = entry.model_copy(update={"files": files})
+            added = services.catalog.add(entry, "Imported from a file on this computer.")
+            _print_added(services.snapshot(added), f"the file {facts.path}")
+            return 0
+
+        draft = await hub.inspect(services.hub_client(), source, kind=args.kind, find=services.find_in_catalog)
+        if draft.problem or draft.entry is None:
+            console.print(f"[red]{draft.problem or 'Bancada cannot add that model.'}[/]")
+            if draft.suggestions:
+                console.print("Try one of these GGUF repositories instead:")
+                for suggestion in draft.suggestions[:5]:
+                    console.print(f"  · {suggestion}")
+            return 5
+        if draft.existing_id:
+            where = "hidden in" if draft.existing_hidden else "already in"
+            console.print(f"[yellow]{draft.existing_id} is {where} the catalog.[/] Remove it first to add it again.")
+            return 1
+        entry = draft.entry
+        name = (args.name or entry.name).strip() or entry.name
+        entry = entry.model_copy(update={"id": args.id or services.catalog.new_id(name), "name": name})
+        entry = entry.model_copy(update=_overrides(args))
+        if args.quant:
+            chosen = hub.select_file(entry.files, args.quant)
+            entry = entry.model_copy(
+                update={"files": [f.model_copy(update={"is_default": f is chosen}) for f in entry.files]}
+            )
+        added = services.catalog.add(entry, f"Added from {entry.hf_repo}.")
+        snapshot = services.snapshot(added)
+        _print_added(snapshot, entry.hf_repo)
+        for warning in draft.warnings:
+            console.print(f"[yellow]![/] {warning}")
+        if args.download:
+            return await _download(services, added, args.quant)
+        return 0
+
+    try:
+        return asyncio.run(go())
+    except (ValueError, RuntimeError) as exc:
+        console.print(f"[red]{exc}[/]")
+        return 2
+    except hub.HubError as exc:
+        console.print(f"[red]{exc.message}[/]" + (f" {exc.hint}" if exc.hint else ""))
+        return 1
+    except modelfiles.ModelFileError as exc:
+        console.print(f"[red]{exc}[/]")
+        return 2
+
+
+async def _download(services, model, quant: str | None) -> int:  # type: ignore[no-untyped-def]
+    file = model.file(quant)
+    if services.catalog.file_downloaded(model, file):
+        console.print(f"{model.entry.name} ({file.quant}) is already downloaded.")
+        return 0
+    await services.downloads.start(model, quant)
+    columns = (
+        TextColumn("{task.description}"),
+        BarColumn(),
+        DownloadColumn(),
+        TransferSpeedColumn(),
+        TimeRemainingColumn(),
+    )
+    with Progress(*columns, console=console) as progress:
+        bar = progress.add_task(f"{model.entry.name} {file.quant}", total=None)
+        while True:
+            job = services.downloads.jobs.get(model.id)
+            state = job.state if job else None
+            if state:
+                progress.update(bar, total=state.total_bytes or None, completed=state.received_bytes)
+            if job is None or (state and state.state != "running"):
+                break
+            await asyncio.sleep(0.25)
+    state = services.downloads.state(model.id)
+    if state and state.state == "error":
+        console.print(f"[red]Download failed:[/] {state.error}")
+        return 1
+    console.print(f"[green]✓[/] {model.entry.name} ({file.quant}) downloaded.")
+    return 0
+
+
+def remove(args: argparse.Namespace) -> int:
+    from .app import Services
+    from .schemas import RemoveModelRequest
+
+    async def go() -> int:
+        services = Services()
+        ack = await services.remove_model(args.model, RemoveModelRequest(delete_files=args.delete_files))
+        console.print(f"[green]✓[/] {ack.message}")
+        return 0
+
+    try:
+        return asyncio.run(go())
+    except (KeyError, ValueError, RuntimeError) as exc:
+        console.print(f"[red]{exc.args[0] if exc.args else exc}[/]")
+        return 2
+
+
+def restore(args: argparse.Namespace) -> int:
+    from .app import Services
+
+    try:
+        services = Services()
+        entry = services.restore_model(args.model)
+    except (KeyError, ValueError, RuntimeError) as exc:
+        console.print(f"[red]{exc.args[0] if exc.args else exc}[/]")
+        return 2
+    console.print(f"[green]✓[/] {entry.name} [dim]({entry.id})[/] is back in the catalog.")
     return 0
 
 
@@ -225,34 +416,7 @@ def pull(args: argparse.Namespace) -> int:
     async def go() -> int:
         services = Services()
         model = services.catalog.get(args.model)
-        file = model.file(args.quant)
-        if services.catalog.file_downloaded(model, file):
-            console.print(f"{model.entry.name} ({file.quant}) is already downloaded.")
-            return 0
-        await services.downloads.start(model, args.quant)
-        columns = (
-            TextColumn("{task.description}"),
-            BarColumn(),
-            DownloadColumn(),
-            TransferSpeedColumn(),
-            TimeRemainingColumn(),
-        )
-        with Progress(*columns, console=console) as progress:
-            bar = progress.add_task(f"{model.entry.name} {file.quant}", total=None)
-            while True:
-                job = services.downloads.jobs.get(model.id)
-                state = job.state if job else None
-                if state:
-                    progress.update(bar, total=state.total_bytes or None, completed=state.received_bytes)
-                if job is None or (state and state.state != "running"):
-                    break
-                await asyncio.sleep(0.25)
-        state = services.downloads.state(model.id)
-        if state and state.state == "error":
-            console.print(f"[red]Download failed:[/] {state.error}")
-            return 1
-        console.print(f"[green]✓[/] {model.entry.name} ({file.quant}) downloaded.")
-        return 0
+        return await _download(services, model, args.quant)
 
     try:
         return asyncio.run(go())
@@ -358,6 +522,31 @@ def main(argv: list[str] | None = None) -> int:
     _serve_args(sub.add_parser("serve", help="Start the web app (default)"))
     sub.add_parser("doctor", help="Check the GPU, engines and folders")
     sub.add_parser("models", help="List the model catalog")
+    add_parser = sub.add_parser(
+        "add",
+        help="Add a model from a Hugging Face link or a file on this computer",
+        description=(
+            "Add a model from https://huggingface.co/owner/name, from hf.co/owner/name, from owner/name, "
+            "from a .gguf file or from a GLiNER2 folder. The flags correct what Bancada detected."
+        ),
+    )
+    add_parser.add_argument("source", help="Hugging Face link, owner/name, a .gguf file, or a GLiNER2 folder")
+    add_parser.add_argument("--name", help="Display name (default: read from the repository or the file)")
+    add_parser.add_argument("--kind", choices=("llm", "decision"), help="Model kind")
+    add_parser.add_argument("--quant", help="Default quantization, e.g. Q4_K_M")
+    add_parser.add_argument("--id", help="Model id (default: made from the name)")
+    add_parser.add_argument("--vendor", help="Who made it")
+    add_parser.add_argument("--params", type=float, help="Parameters, in billions")
+    add_parser.add_argument("--license", help="License name")
+    add_parser.add_argument("--released", help="Release date, YYYY-MM-DD")
+    add_parser.add_argument("--description", help="One or two sentences about it")
+    add_parser.add_argument("--languages", help="Comma-separated language codes")
+    add_parser.add_argument("--download", action="store_true", help="Download it right after adding")
+    remove_parser = sub.add_parser("remove", help="Remove a model from the catalog")
+    remove_parser.add_argument("model")
+    remove_parser.add_argument("--delete-files", action="store_true", help="Delete the downloaded files too")
+    restore_parser = sub.add_parser("restore", help="Bring back a built-in model you removed")
+    restore_parser.add_argument("model")
     sub.add_parser("tasks", help="List the benchmarks")
     sub.add_parser("runs", help="List past runs")
     pull_parser = sub.add_parser("pull", help="Download a model")
@@ -379,6 +568,9 @@ def main(argv: list[str] | None = None) -> int:
         "serve": serve,
         "doctor": doctor,
         "models": list_models,
+        "add": add,
+        "remove": remove,
+        "restore": restore,
         "tasks": list_tasks,
         "runs": list_runs,
         "pull": pull,

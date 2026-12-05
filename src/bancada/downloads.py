@@ -60,6 +60,8 @@ class Downloader:
         return {"Authorization": f"Bearer {token}"} if token else {}
 
     async def start(self, model: CatalogModel, quant: str | None) -> None:
+        if model.entry.source == "file":
+            raise ValueError(f"{model.entry.name} came from a file on this computer: there is nothing to download.")
         if self.active(model.id):
             return
         file = model.file(quant)
@@ -102,7 +104,11 @@ class Downloader:
         window: list[tuple[float, int]] = []
         try:
             async with httpx.AsyncClient(
-                headers=self._headers(), follow_redirects=True, timeout=httpx.Timeout(60, connect=15)
+                # `retries` covers a cold connection: the first TLS handshake can time out.
+                transport=httpx.AsyncHTTPTransport(retries=2),
+                headers=self._headers(),
+                follow_redirects=True,
+                timeout=httpx.Timeout(60, connect=20),
             ) as client:
                 files = await self._files(client, model, file)
                 state.total_bytes = sum(size for _, size in files)

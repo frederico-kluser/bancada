@@ -2,13 +2,22 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 
 import { api } from './client';
 import { isNotFoundError } from './errors';
-import type { EngineId, RunDetail, RunRequest, RunSummary, SettingsUpdate } from './types';
+import type {
+  AddModelRequest,
+  EngineId,
+  ImportFileRequest,
+  RunDetail,
+  RunRequest,
+  RunSummary,
+  SettingsUpdate,
+} from './types';
 
 export const keys = {
   system: ['system'] as const,
   telemetry: ['telemetry'] as const,
   engines: ['engines'] as const,
   models: ['models'] as const,
+  catalog: ['catalog'] as const,
   tasks: ['tasks'] as const,
   runs: ['runs'] as const,
   run: (id: string) => ['run', id] as const,
@@ -34,6 +43,10 @@ export function useEngines() {
 
 export function useModels() {
   return useQuery({ queryKey: keys.models, queryFn: api.models });
+}
+
+export function useCatalog() {
+  return useQuery({ queryKey: keys.catalog, queryFn: api.catalog });
 }
 
 export function useTasks() {
@@ -97,6 +110,46 @@ export function useDeleteModel() {
   return useMutation({
     mutationFn: (id: string) => api.deleteModel(id),
     onSettled: () => invalidate(qc, keys.models, keys.system),
+  });
+}
+
+export function useInspectModel() {
+  return useMutation({ mutationFn: (body: AddModelRequest) => api.inspectModel(body) });
+}
+
+export function useAddModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AddModelRequest) => api.addModel(body),
+    onSettled: () => invalidate(qc, keys.models, keys.catalog, keys.leaderboard),
+  });
+}
+
+export function usePickFile() {
+  return useMutation({ mutationFn: (folder: boolean) => api.pickFile(folder) });
+}
+
+export function useImportFile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ImportFileRequest) => api.importFile(body),
+    onSettled: () => invalidate(qc, keys.models, keys.catalog, keys.leaderboard),
+  });
+}
+
+export function useRemoveModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, deleteFiles }: { id: string; deleteFiles: boolean }) => api.removeModel(id, deleteFiles),
+    onSettled: () => invalidate(qc, keys.models, keys.catalog, keys.leaderboard),
+  });
+}
+
+export function useRestoreModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.restoreModel(id),
+    onSettled: () => invalidate(qc, keys.models, keys.catalog, keys.leaderboard),
   });
 }
 

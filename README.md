@@ -14,7 +14,7 @@ with confidence intervals next to tokens per second, latency, watts and joules, 
 [![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue.svg)](pyproject.toml)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://www.conventionalcommits.org/)
 
-[Português](README.pt-BR.md) · [Models](docs/models.md) · [Benchmarks](docs/benchmarks.md) · [Engines](docs/engines.md)
+[Português](README.pt-BR.md) · [Models](docs/models.md) · [Adding models](docs/adding-models.md) · [Benchmarks](docs/benchmarks.md) · [Engines](docs/engines.md)
 
 ![Bancada overview: GPU, engines and live telemetry](docs/images/overview.png)
 
@@ -65,6 +65,9 @@ In the app, go to **Models** to download a model, **New run** to pick models and
 ```bash
 uv run bancada doctor                      # GPU, driver, engines, disk: what is ready and what is not
 uv run bancada models                      # the catalog and what is downloaded
+uv run bancada add LiquidAI/LFM2.5-350M-GGUF   # add a model from a Hugging Face link
+uv run bancada add ~/Downloads/model.gguf      # …or from a .gguf file you already have
+uv run bancada remove my-model             # take it out (built-ins are hidden, not deleted)
 uv run bancada pull lfm3-1.7b              # download into LM Studio's models folder
 uv run bancada pull gliner2.5-decide       # download a GLiNER model into ~/.bancada/models
 uv run bancada run --models lfm3-1.7b,gliner2.5-decide --tasks fast-decisions,banking77,speed --samples 100
@@ -72,6 +75,8 @@ uv run bancada runs                        # past runs
 ```
 
 `bancada --help` lists every option, for example `--port`, `--no-browser` and `--dev`.
+[docs/adding-models.md](docs/adding-models.md) covers adding, removing and restoring models, and how to
+propose one for the curated catalog.
 
 ## What is in the box
 

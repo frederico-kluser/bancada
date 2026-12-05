@@ -22,6 +22,7 @@ class Paths:
     datasets: Path
     runs: Path
     logs: Path
+    catalog: Path  # models the user added, and built-in models they hid
     settings_file: Path
 
     @classmethod
@@ -33,9 +34,10 @@ class Paths:
             datasets=root / "datasets",
             runs=root / "runs",
             logs=root / "logs",
+            catalog=root / "catalog",
             settings_file=root / "settings.json",
         )
-        for directory in (paths.home, paths.models, paths.datasets, paths.runs, paths.logs):
+        for directory in (paths.home, paths.models, paths.datasets, paths.runs, paths.logs, paths.catalog):
             directory.mkdir(parents=True, exist_ok=True)
         return paths
 
