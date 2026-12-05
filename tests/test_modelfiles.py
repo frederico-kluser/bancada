@@ -281,6 +281,20 @@ def test_entry_for_takes_the_users_corrections(tmp_path):
     assert entry.capabilities == ["classification", "decision", "speed"]
 
 
+def test_entry_for_accepts_capabilities_from_the_cli(tmp_path):
+    """`bancada add --kind decision` passes its own capability list; it must not be duplicated."""
+    source = write_gguf(tmp_path / "tiny-Q8_0.gguf", GGUF_METADATA, GGUF_SHAPES)
+    facts = modelfiles.inspect_path(source)
+    entry = modelfiles.entry_for(
+        facts,
+        "from-cli",
+        kind="decision",
+        capabilities=["classification", "decision", "speed"],
+    )
+    assert entry.kind == "decision"
+    assert entry.capabilities == ["classification", "decision", "speed"]
+
+
 def test_entry_for_a_gliner_folder_runs_on_gliner2(tmp_path):
     facts = modelfiles.inspect_path(gliner_folder(tmp_path))
     entry = modelfiles.entry_for(facts, "local-gliner")
