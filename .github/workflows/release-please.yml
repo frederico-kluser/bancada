@@ -34,9 +34,20 @@ jobs:
       # Pushes made with GITHUB_TOKEN do not start workflows, so the release pull request would
       # wait forever for the required `build` check. workflow_dispatch is the documented exception:
       # run CI on the release branch so the check reports on its head commit.
+      # The pull request JSON is parsed here, not with fromJSON() in `env`: step env is evaluated
+      # even when `if` is false, and the `pr` output is empty on runs that only publish a release.
       - name: Run CI on the release pull request
         if: steps.release.outputs.prs_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          PR_JSON: ${{ steps.release.outputs.pr }}
+        run: |
+          branch=""
+          if [ -n "$PR_JSON" ]; then
+            branch="$(jq -r '.headBranchName // empty' <<< "$PR_JSON")"
+          fi
+          if [ -z "$branch" ]; then
+            echo "No release pull request in this run; nothing to start."
+            exit 0
+          fi
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
