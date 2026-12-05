@@ -1,9 +1,12 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
+from bancada import server
 from bancada import tasks as T
 from bancada.app import Services
-from bancada.server import create_app
+from bancada.server import WebBuild, create_app
 
 
 @pytest.fixture
@@ -74,3 +77,69 @@ def test_run_requires_downloaded_models(client):
     response = client.post("/api/runs", json={"models": ["lfm3-1.7b"], "tasks": ["sst2"], "samples": 5})
     # In an empty home the model may or may not exist in the user's LM Studio folder.
     assert response.status_code in (200, 400)
+
+
+INDEX = "<!doctype html><title>Bancada</title>"
+SECRET = "outside the build"
+
+
+@pytest.fixture
+def web(tmp_path, monkeypatch):
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    root = tmp_path / "dist"
+    (root / "assets").mkdir(parents=True)
+    (root / "index.html").write_text(INDEX, encoding="utf-8")
+    (root / "assets" / "app-1a2b.js").write_text("console.log('app')", encoding="utf-8")
+    (tmp_path / "secret.txt").write_text(SECRET, encoding="utf-8")
+    monkeypatch.setattr(server, "web_root", lambda: root)
+    client = TestClient(create_app(Services(home=tmp_path / "home")), base_url="http://127.0.0.1:7531")
+    return client, root
+
+
+def test_web_app_serves_its_own_files(web):
+    client, _ = web
+    asset = client.get("/assets/app-1a2b.js")
+    assert asset.status_code == 200
+    assert asset.text == "console.log('app')"
+    assert "immutable" in asset.headers["cache-control"]
+    for route in ("/", "/index.html", "/models", "/runs/20261205-190138-e75b1e"):
+        page = client.get(route)
+        assert page.status_code == 200
+        assert page.text == INDEX
+        assert page.headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/%2e%2e/secret.txt", "/assets/%2e%2e/%2e%2e/secret.txt", "/..%2fsecret.txt", "/assets/..%5c..%5csecret.txt"],
+)
+def test_web_app_never_serves_files_outside_the_build(web, path):
+    client, _ = web
+    response = client.get(path)
+    assert SECRET not in response.text
+
+
+def test_web_lookup_only_knows_files_inside_the_build(web):
+    _, root = web
+    build = WebBuild(root)
+    assert build.lookup("assets/app-1a2b.js") == root / "assets" / "app-1a2b.js"
+    for path in ("../secret.txt", "assets/../../secret.txt", "..\\secret.txt", str(root.parent / "secret.txt"), ""):
+        assert build.lookup(path) is None
+
+
+def test_web_app_picks_up_a_rebuild(web):
+    client, root = web
+    assert client.get("/assets/app-9z9z.js").text == INDEX
+    (root / "assets" / "app-9z9z.js").write_text("console.log('rebuilt')", encoding="utf-8")
+    index = root / "index.html"
+    stat = index.stat()
+    os.utime(index, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    assert client.get("/assets/app-9z9z.js").text == "console.log('rebuilt')"
+
+
+def test_web_app_not_built(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "web_root", lambda: None)
+    client = TestClient(create_app(Services(home=tmp_path)), base_url="http://127.0.0.1:7531")
+    response = client.get("/")
+    assert response.status_code == 503
+    assert response.json()["code"] == "web_missing"

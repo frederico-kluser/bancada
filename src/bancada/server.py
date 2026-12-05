@@ -39,6 +39,36 @@ def web_root() -> Path | None:
     return None
 
 
+class WebBuild:
+    """The built web app, served from an index of its own files.
+
+    A request path is only ever a key into that index, never part of a filesystem path,
+    so nothing outside the build can be served. The index is rebuilt whenever
+    `index.html` changes, which every `npm run build` does.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.index_html = root / "index.html"
+        self._stamp: int | None = None
+        self._files: dict[str, Path] = {}
+
+    def ready(self) -> bool:
+        return self.index_html.is_file()
+
+    def lookup(self, path: str) -> Path | None:
+        try:
+            stamp = self.index_html.stat().st_mtime_ns
+        except OSError:
+            return None
+        if stamp != self._stamp:
+            self._files = {
+                file.relative_to(self.root).as_posix(): file for file in self.root.rglob("*") if file.is_file()
+            }
+            self._stamp = stamp
+        return self._files.get(path)
+
+
 def _error(status: int, message: str, code: str, hint: str | None = None) -> JSONResponse:
     body: dict[str, Any] = {"error": message, "code": code}
     if hint:
@@ -272,10 +302,11 @@ def create_app(services: Services, dev: bool = False, allow_remote: bool = False
     # ------------------------------------------------------------------ web app
 
     root = web_root()
+    web = WebBuild(root) if root is not None else None
 
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str) -> Response:
-        if root is None:
+        if web is None or not web.ready():
             return JSONResponse(
                 {
                     "error": "The web app is not built.",
@@ -284,10 +315,10 @@ def create_app(services: Services, dev: bool = False, allow_remote: bool = False
                 },
                 status_code=503,
             )
-        candidate = (root / path).resolve()
-        if path and root.resolve() in candidate.parents and candidate.is_file():
+        found = web.lookup(path)
+        if found is not None and found != web.index_html:
             headers = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") else {}
-            return FileResponse(candidate, headers=headers)
-        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+            return FileResponse(found, headers=headers)
+        return FileResponse(web.index_html, headers={"Cache-Control": "no-cache"})
 
     return app
