@@ -2,11 +2,16 @@ import { MOCK } from '../lib/env';
 import { ApiClientError } from './errors';
 import type {
   Ack,
+  AddModelRequest,
   ApiError,
+  CatalogInfo,
   EngineId,
   EngineStatus,
+  FileDraft,
   Health,
+  ImportFileRequest,
   LeaderboardEntry,
+  ModelDraft,
   ModelEntry,
   RunDetail,
   RunRequest,
@@ -79,6 +84,14 @@ export const api = {
   startEngine: (id: EngineId) => request<Ack>('POST', `/engines/${seg(id)}/start`),
 
   models: () => request<ModelEntry[]>('GET', '/models'),
+  inspectModel: (body: AddModelRequest) => request<ModelDraft>('POST', '/models/inspect', body),
+  addModel: (body: AddModelRequest) => request<ModelEntry>('POST', '/models', body),
+  pickFile: (folder: boolean) => request<FileDraft>('POST', '/models/pick-file', { folder }),
+  importFile: (body: ImportFileRequest) => request<ModelEntry>('POST', '/models/import', body),
+  removeModel: (id: string, deleteFiles: boolean) =>
+    request<Ack>('POST', `/models/${seg(id)}/remove`, { deleteFiles }),
+  restoreModel: (id: string) => request<ModelEntry>('POST', `/models/${seg(id)}/restore`),
+  catalog: () => request<CatalogInfo>('GET', '/catalog'),
   downloadModel: (id: string, quant?: string) =>
     request<Ack>('POST', `/models/${seg(id)}/download`, quant ? { quant } : {}),
   cancelDownload: (id: string) => request<Ack>('POST', `/models/${seg(id)}/cancel-download`),

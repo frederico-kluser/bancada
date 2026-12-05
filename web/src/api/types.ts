@@ -13,6 +13,13 @@
  *   GET    /api/engines                     -> EngineStatus[]
  *   POST   /api/engines/:id/start           -> Ack                 (progress: SSE "engine")
  *   GET    /api/models                      -> ModelEntry[]
+ *   POST   /api/models/inspect              -> ModelDraft  body: AddModelRequest
+ *   POST   /api/models                      -> ModelEntry   body: AddModelRequest
+ *   POST   /api/models/pick-file            -> FileDraft    body: { folder?: boolean }
+ *   POST   /api/models/import               -> ModelEntry   body: ImportFileRequest
+ *   POST   /api/models/:id/remove           -> Ack          body: { deleteFiles?: boolean }
+ *   POST   /api/models/:id/restore          -> ModelEntry
+ *   GET    /api/catalog                     -> CatalogInfo
  *   POST   /api/models/:id/download         -> Ack  body: { quant?: string }  (progress: SSE "download")
  *   POST   /api/models/:id/cancel-download  -> Ack
  *   DELETE /api/models/:id                  -> Ack
@@ -162,6 +169,11 @@ export interface ReferenceScore {
 
 export type ModelAdapter = 'chat' | 'systemone' | 'gliner2';
 
+/** Where a catalog entry comes from: Bancada's curated list, or a model you added. */
+export type ModelOrigin = 'builtin' | 'user';
+/** Where its weights come from: downloaded from Hugging Face, or imported from a file. */
+export type ModelSource = 'huggingface' | 'file';
+
 export interface ModelEntry {
   id: string; // stable slug, e.g. "lfm3-1.7b"
   name: string; // "LFM3 1.7B"
@@ -200,6 +212,62 @@ export interface ModelEntry {
   download?: DownloadState;
   /** Why the model is in the catalog (selection rationale). */
   whyIncluded?: string;
+  /** Absent means "builtin": the server always sends it. */
+  origin?: ModelOrigin;
+  /** Absent means "huggingface": the server always sends it. */
+  source?: ModelSource;
+}
+
+/** What Bancada would add for a Hugging Face link (or why it cannot). */
+export interface ModelDraft {
+  entry?: ModelEntry;
+  /** Things the user should know before adding; they never block it. */
+  warnings: string[];
+  /** Set when the link cannot be added as it is (for example, a repository without GGUF). */
+  problem?: string;
+  /** GGUF repositories of the same weights, best first. */
+  suggestions: string[];
+  /** The catalog already has this model. */
+  existingId?: string;
+  existingHidden: boolean;
+}
+
+export interface AddModelRequest {
+  url: string;
+  kind?: ModelKind;
+  name?: string;
+  quant?: string;
+}
+
+/** A file or folder picked in the native dialog, with what Bancada read from it. */
+export interface FileDraft {
+  canceled: boolean;
+  /** Opaque: the server keeps the path, the browser only gets this token. */
+  token?: string;
+  path?: string;
+  folder: boolean;
+  sizeBytes: number;
+  entry?: ModelEntry;
+  warnings: string[];
+}
+
+export interface ImportFileRequest {
+  token: string;
+  name: string;
+  kind: ModelKind;
+  vendor?: string;
+  paramsB?: number;
+  license?: string;
+  releaseDate?: string;
+  description?: string;
+  languages?: string[];
+}
+
+/** The user's catalog folder and what Bancada found in it. */
+export interface CatalogInfo {
+  folder: string;
+  hidden: ModelEntry[];
+  problems: string[];
 }
 
 export interface DownloadState {

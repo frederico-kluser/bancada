@@ -18,7 +18,19 @@ from . import __version__
 from . import tasks as T
 from .app import Services
 from .engines.lmstudio import LMStudioError
-from .schemas import Ack, DownloadRequest, Health, RunRequest, SettingsUpdate
+from .hub import HubError
+from .picker import PickerError
+from .schemas import (
+    Ack,
+    AddModelRequest,
+    DownloadRequest,
+    Health,
+    ImportFileRequest,
+    PickFileRequest,
+    RemoveModelRequest,
+    RunRequest,
+    SettingsUpdate,
+)
 from .store import export_csv, export_markdown
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -153,6 +165,14 @@ def create_app(services: Services, dev: bool = False, allow_remote: bool = False
     async def engine_error(_: Request, exc: LMStudioError) -> JSONResponse:
         return _error(503, str(exc), exc.code, exc.hint)
 
+    @app.exception_handler(HubError)
+    async def hub_error(_: Request, exc: HubError) -> JSONResponse:
+        return _error(exc.status, exc.message, exc.code, exc.hint)
+
+    @app.exception_handler(PickerError)
+    async def picker_error(_: Request, exc: PickerError) -> JSONResponse:
+        return _error(exc.status, exc.message, exc.code, exc.hint)
+
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
         first = exc.errors()[0] if exc.errors() else {}
@@ -200,6 +220,37 @@ def create_app(services: Services, dev: bool = False, allow_remote: bool = False
     async def models() -> list[dict[str, Any]]:
         entries = await asyncio.to_thread(services.models)
         return [e.dump() for e in entries]
+
+    @api.post("/models/inspect")
+    async def inspect_model(body: AddModelRequest) -> dict[str, Any]:
+        draft = await services.inspect_model(body.url, body.kind)
+        return draft.dump()
+
+    @api.post("/models")
+    async def add_model(body: AddModelRequest) -> dict[str, Any]:
+        return (await services.add_model(body)).dump()
+
+    @api.post("/models/pick-file")
+    async def pick_file(body: PickFileRequest | None = None) -> dict[str, Any]:
+        draft = await services.pick_file(bool(body and body.folder))
+        return draft.dump()
+
+    @api.post("/models/import")
+    async def import_file(body: ImportFileRequest) -> dict[str, Any]:
+        return (await services.import_file(body)).dump()
+
+    @api.post("/models/{model_id}/remove")
+    async def remove_model(model_id: str, body: RemoveModelRequest | None = None) -> dict[str, Any]:
+        return (await services.remove_model(model_id, body)).dump()
+
+    @api.post("/models/{model_id}/restore")
+    async def restore_model(model_id: str) -> dict[str, Any]:
+        entry = await asyncio.to_thread(services.restore_model, model_id)
+        return entry.dump()
+
+    @api.get("/catalog")
+    async def catalog() -> dict[str, Any]:
+        return (await asyncio.to_thread(services.catalog_info)).dump()
 
     @api.post("/models/{model_id}/download")
     async def download(model_id: str, body: DownloadRequest | None = None) -> dict[str, Any]:
@@ -273,7 +324,7 @@ def create_app(services: Services, dev: bool = False, allow_remote: bool = False
 
     @api.get("/leaderboard")
     async def leaderboard() -> list[dict[str, Any]]:
-        params = {m.id: m.entry.params_b for m in services.catalog}
+        params = await asyncio.to_thread(services.catalog.params)
         board = await asyncio.to_thread(services.store.leaderboard, params)
         return [e.dump() for e in board]
 

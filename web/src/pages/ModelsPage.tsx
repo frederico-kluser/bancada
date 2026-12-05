@@ -1,15 +1,18 @@
-import { Boxes, Search } from 'lucide-react';
-import { useDeferredValue } from 'react';
+import { Boxes, Plus, Search, Undo2 } from 'lucide-react';
+import { useDeferredValue, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { useModels } from '../api/queries';
+import { useCatalog, useModels, useRestoreModel } from '../api/queries';
 import type { ModelEntry, ModelKind } from '../api/types';
+import { useToast } from '../app/toast';
 import { ModelCard } from '../components/domain/ModelCard';
+import { AddModelDialog } from '../components/domain/AddModelDialog';
 import { Button } from '../components/ui/Button';
-import { EmptyState, ErrorNotice } from '../components/ui/feedback';
+import { EmptyState, ErrorNotice, Notice } from '../components/ui/feedback';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SegmentedControl, SkeletonCard, Switch } from '../components/ui/primitives';
 import { useI18n } from '../i18n/core';
+import { formatBytes } from '../lib/format';
 
 function matches(model: ModelEntry, query: string): boolean {
   if (!query) return true;
@@ -22,8 +25,12 @@ function matches(model: ModelEntry, query: string): boolean {
 }
 
 export default function ModelsPage() {
-  const { t } = useI18n();
+  const { t, tp, locale } = useI18n();
+  const toast = useToast();
   const models = useModels();
+  const catalog = useCatalog();
+  const restore = useRestoreModel();
+  const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
   const kind: ModelKind = params.get('kind') === 'decision' ? 'decision' : 'llm';
   const query = params.get('q') ?? '';
@@ -46,9 +53,37 @@ export default function ModelsPage() {
     .filter((m) => !downloadedOnly || m.downloaded)
     .sort((a, b) => Number(b.downloaded) - Number(a.downloaded) || b.releaseDate.localeCompare(a.releaseDate));
 
+  const hidden = catalog.data?.hidden ?? [];
+  const problems = catalog.data?.problems ?? [];
+
+  const onRestore = (model: ModelEntry) => {
+    restore.mutate(model.id, {
+      onSuccess: () => toast.show({ tone: 'success', title: t('models.restoredToast', { name: model.name }) }),
+    });
+  };
+
   return (
     <div className="stack stack--lg">
-      <PageHeader title={t('models.title')} subtitle={t('models.subtitle')} />
+      <PageHeader
+        title={t('models.title')}
+        subtitle={t('models.subtitle')}
+        actions={
+          <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)}>
+            {t('models.add')}
+          </Button>
+        }
+      />
+
+      {problems.length > 0 ? (
+        <Notice tone="warning" title={t('models.problemsTitle')}>
+          <p>{t('models.problemsText', { folder: catalog.data?.folder ?? '~/.bancada/catalog' })}</p>
+          <ul>
+            {problems.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
 
       <div className="toolbar">
         <SegmentedControl<ModelKind>
@@ -99,7 +134,16 @@ export default function ModelsPage() {
               }
             />
           ) : (
-            <EmptyState icon={<Boxes size={26} />} title={t('models.emptyTitle')} text={t('models.emptyText')} />
+            <EmptyState
+              icon={<Boxes size={26} />}
+              title={t('models.emptyTitle')}
+              text={t('models.emptyText')}
+              action={
+                <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)}>
+                  {t('models.add')}
+                </Button>
+              }
+            />
           )}
         </div>
       ) : (
@@ -109,6 +153,42 @@ export default function ModelsPage() {
           ))}
         </div>
       )}
+
+      {hidden.length > 0 ? (
+        <section className="card" aria-labelledby="hidden-models">
+          <header className="card__header">
+            <div>
+              <h2 className="card__title" id="hidden-models">
+                {tp('models.hiddenTitle', hidden.length)}
+              </h2>
+              <p className="card__subtitle">{t('models.hiddenText')}</p>
+            </div>
+          </header>
+          <ul className="stack stack--sm">
+            {hidden.map((model) => (
+              <li key={model.id} className="row row--between hidden-model">
+                <div>
+                  <strong>{model.name}</strong>
+                  <p className="muted small">
+                    {model.vendor} · {model.family} · {formatBytes(model.sizeOnDiskBytes, locale)}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  icon={<Undo2 size={15} aria-hidden="true" />}
+                  busy={restore.isPending && restore.variables === model.id}
+                  onClick={() => onRestore(model)}
+                >
+                  {t('models.restore')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {restore.isError ? <ErrorNotice error={restore.error} /> : null}
+        </section>
+      ) : null}
+
+      {adding ? <AddModelDialog onClose={() => setAdding(false)} /> : null}
     </div>
   );
 }

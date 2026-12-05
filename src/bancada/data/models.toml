@@ -7,9 +7,9 @@
 # safetensors for GLiNER models. LLMs are ordered by the Artificial Analysis Progress Index.
 #
 # Considered and left out (see docs/models.md): Qwen3.5 2B (2.27B), Gemma 4 E2B (5.1B total),
-# models released before 2026 (Gemma 3, Granite 4.0, Phi-4 Mini, Ministral 3, EXAONE 4.0),
-# and decision models with no runtime here or a non-commercial license (Laya, d3, Crivo,
-# Amber, tasksource-decider-nano).
+# d1-Omni-2B and LFM3-Audio-2B (2.17B and 2.00B), models released before 2026 (Gemma 3, Granite 4.0,
+# Phi-4 Mini, Ministral 3, EXAONE 4.0), and decision models with no runtime here or outside the d1
+# family (Laya, d3, Crivo, Amber, turion-jev, tasksource-decider-nano).
 
 # ------------------------------------------------------------------------ LLMs
 

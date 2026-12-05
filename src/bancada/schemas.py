@@ -14,6 +14,10 @@ from pydantic.alias_generators import to_camel
 ModelKind = Literal["llm", "decision"]
 EngineId = Literal["lmstudio", "gliner2"]
 ModelAdapter = Literal["chat", "systemone", "gliner2"]
+# Where a catalog entry comes from: Bancada's curated list, or a model the user added.
+ModelOrigin = Literal["builtin", "user"]
+# Where its weights come from: downloaded from Hugging Face, or imported from a file on this computer.
+ModelSource = Literal["huggingface", "file"]
 TaskKind = Literal["mcq", "math", "classification", "decision", "ner", "speed"]
 TaskCategory = Literal["knowledge", "reasoning", "math", "portuguese", "decision", "extraction", "speed"]
 RunStatus = Literal["queued", "running", "completed", "failed", "canceled"]
@@ -193,6 +197,64 @@ class ModelEntry(Model):
     size_on_disk_bytes: int = 0
     download: DownloadState | None = None
     why_included: str | None = None
+    origin: ModelOrigin = "builtin"
+    source: ModelSource = "huggingface"
+
+
+class ModelDraft(Model):
+    """What Bancada would add for a Hugging Face link (or why it cannot)."""
+
+    entry: ModelEntry | None = None
+    warnings: list[str] = []
+    problem: str | None = None  # set when the link cannot be added as it is
+    suggestions: list[str] = []  # GGUF repositories to use instead, best first
+    existing_id: str | None = None  # the catalog already has this model
+    existing_hidden: bool = False
+
+
+class AddModelRequest(Model):
+    url: str = Field(min_length=1, max_length=500)
+    kind: ModelKind | None = None
+    name: str | None = Field(default=None, max_length=120)
+    quant: str | None = Field(default=None, max_length=64)
+
+
+class FileDraft(Model):
+    """A file or folder the user picked, with what Bancada read from it."""
+
+    canceled: bool = False
+    token: str | None = None
+    path: str | None = None
+    folder: bool = False
+    size_bytes: int = 0
+    entry: ModelEntry | None = None
+    warnings: list[str] = []
+
+
+class PickFileRequest(Model):
+    folder: bool = False
+
+
+class ImportFileRequest(Model):
+    token: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=120)
+    kind: ModelKind
+    vendor: str | None = Field(default=None, max_length=80)
+    params_b: float | None = Field(default=None, gt=0, le=2000)
+    license: str | None = Field(default=None, max_length=80)
+    release_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    description: str | None = Field(default=None, max_length=600)
+    languages: list[str] | None = Field(default=None, max_length=200)
+
+
+class RemoveModelRequest(Model):
+    delete_files: bool = False
+
+
+class CatalogInfo(Model):
+    folder: str
+    hidden: list[ModelEntry]
+    problems: list[str]
 
 
 # ---------------------------------------------------------------- tasks

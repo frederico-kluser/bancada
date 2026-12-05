@@ -8,10 +8,15 @@ import type { ExportFormat, HttpMethod } from '../client';
 import { ApiClientError } from '../errors';
 import type {
   Ack,
+  AddModelRequest,
+  CatalogInfo,
   DownloadState,
   EngineId,
+  FileDraft,
+  ImportFileRequest,
   LeaderboardEntry,
   LogLine,
+  ModelDraft,
   ModelEntry,
   ModelRunResult,
   RunDetail,
@@ -53,6 +58,7 @@ const state = {
   system: fixtures.makeSystem(),
   engines: fixtures.makeEngines(),
   models: fixtures.makeModels(),
+  catalog: { folder: '~/.bancada/catalog', hidden: [] as ModelEntry[], problems: [] as string[] },
   tasks: fixtures.makeTasks(),
   settings: fixtures.makeSettings(),
   runs: new Map<string, RunDetail>(),
@@ -68,6 +74,38 @@ let runCounter = 1;
 /* ------------------------------------------------------------------ setup */
 
 (function seed() {
+  const userModel = demoModel({
+    id: 'my-tiny-1b',
+    name: 'My Tiny 1B',
+    vendor: 'You',
+    family: 'Tiny',
+    kind: 'llm',
+    paramsB: 1.1,
+    releaseDate: '',
+    license: 'Apache-2.0',
+    description: 'A model you added from a Hugging Face link. This is demo data.',
+    hfRepo: 'acme/Tiny-1B-GGUF',
+    origin: 'user',
+    source: 'huggingface',
+  });
+  const fileModel = demoModel({
+    id: 'local-gguf',
+    name: 'Imported GGUF',
+    vendor: 'Local',
+    family: 'Imported',
+    kind: 'decision',
+    paramsB: 0.6,
+    releaseDate: '',
+    license: 'MIT',
+    description: 'A model you imported from a .gguf file on this computer. This is demo data.',
+    hfRepo: 'local/local-gguf',
+    engine: 'lmstudio',
+    adapter: 'systemone',
+    origin: 'user',
+    source: 'file',
+    capabilities: ['classification', 'decision', 'speed'],
+  });
+  state.models.push(userModel, fileModel);
   const completed = fixtures.makeCompletedRun(boot);
   state.runs.set(completed.id, completed);
   const running = fixtures.makeRunningRun(boot);
@@ -76,6 +114,32 @@ let runCounter = 1;
   startSim(running);
   for (let i = 120; i > 0; i -= 1) state.telemetry.push(nextTelemetry(boot - i * 1000, true));
 })();
+
+function demoModel(overrides: Partial<ModelEntry> & Pick<ModelEntry, 'id' | 'name' | 'kind'>): ModelEntry {
+  return {
+    vendor: 'You',
+    family: 'Demo',
+    paramsB: 1,
+    releaseDate: '',
+    license: 'Apache-2.0',
+    languages: ['en'],
+    modalities: ['text'],
+    description: 'Demo model.',
+    hfRepo: `acme/${overrides.id}`,
+    tags: [],
+    engine: 'lmstudio',
+    adapter: 'chat',
+    capabilities: ['mcq', 'math', 'classification', 'decision', 'speed'],
+    files: [
+      { quant: 'Q8_0', file: `${overrides.id}-Q8_0.gguf`, sizeBytes: 1.2 * GIB, downloaded: true, isDefault: true },
+      { quant: 'Q4_K_M', file: `${overrides.id}-Q4_K_M.gguf`, sizeBytes: 0.8 * GIB, downloaded: false, isDefault: false },
+    ],
+    reference: [],
+    downloaded: true,
+    sizeOnDiskBytes: 1.2 * GIB,
+    ...overrides,
+  };
+}
 
 function ensureTicking(): void {
   if (ticking) return;
@@ -422,6 +486,9 @@ function leaderboard(): LeaderboardEntry[] {
 function startDownload(modelId: string, quant?: string): void {
   const model = modelById(modelId);
   if (!model) throw new ApiClientError('Model not found', 404, 'not_found');
+  if (model.source === 'file') {
+    throw new ApiClientError(`${model.name} came from a file on this computer: there is nothing to download.`, 400, 'bad_request');
+  }
   const file = model.files.find((f) => f.quant === quant) ?? model.files.find((f) => f.isDefault) ?? model.files[0];
   if (!file || file.downloaded || state.downloads.has(modelId)) return;
   const total = file.sizeBytes ?? 1e9;
@@ -471,6 +538,226 @@ function deleteModel(modelId: string): void {
   for (const file of model.files) file.downloaded = false;
   model.downloaded = false;
   model.sizeOnDiskBytes = 0;
+}
+
+/* ---------------------------------------------------------------- catalog */
+
+function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^[-._]+|[-._]+$/g, '')
+    .slice(0, 63);
+}
+
+function modelByRepo(repo: string): ModelEntry | undefined {
+  const wanted = repo.toLowerCase();
+  return [...state.models, ...state.catalog.hidden].find((model) => model.hfRepo.toLowerCase() === wanted);
+}
+
+function repoFromLink(text: string): string | null {
+  const cleaned = text
+    .trim()
+    .replace(/^https?:\/\/(www\.)?/i, '')
+    .replace(/^(hf\.co|huggingface\.co)\//i, '')
+    .split(/[?#]/)[0] ?? '';
+  const parts = cleaned.split('/').filter(Boolean);
+  if (parts.length < 2 || parts[0] === 'datasets' || parts[0] === 'spaces') return null;
+  return `${parts[0]}/${parts[1]}`;
+}
+
+function draftEntry(repo: string, body?: AddModelRequest): ModelEntry {
+  const [owner = 'demo', fileName = 'model'] = repo.split('/');
+  const name = body?.name?.trim() || fileName.replace(/[-_]+/g, ' ');
+  return {
+    id: '',
+    name,
+    vendor: owner,
+    family: name.split(' ')[0] ?? name,
+    kind: body?.kind ?? 'llm',
+    paramsB: 2,
+    releaseDate: '2026-02-02',
+    license: 'Apache-2.0',
+    languages: ['en'],
+    modalities: ['text'],
+    description: 'Preview from the demo server: the real app reads the model card on Hugging Face.',
+    hfRepo: repo,
+    tags: [],
+    engine: 'lmstudio',
+    adapter: body?.kind === 'decision' ? 'systemone' : 'chat',
+    capabilities: body?.kind === 'decision' ? ['classification', 'decision', 'speed'] : ['mcq', 'math', 'classification', 'decision', 'speed'],
+    files: [
+      { quant: 'Q8_0', file: `${fileName}-Q8_0.gguf`, sizeBytes: 1.1 * GIB, downloaded: false, isDefault: body?.quant !== 'Q4_K_M' },
+      { quant: 'Q4_K_M', file: `${fileName}-Q4_K_M.gguf`, sizeBytes: 0.7 * GIB, downloaded: false, isDefault: body?.quant === 'Q4_K_M' },
+    ],
+    reference: [],
+    downloaded: false,
+    sizeOnDiskBytes: 0,
+    origin: 'user',
+    source: 'huggingface',
+  };
+}
+
+function inspectLink(body?: AddModelRequest): ModelDraft {
+  const repo = repoFromLink(String(body?.url ?? ''));
+  if (!repo) {
+    throw new ApiClientError(
+      'Paste a Hugging Face link.',
+      422,
+      'bad_request',
+      'For example: https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF',
+    );
+  }
+  const hidden = state.catalog.hidden.find((model) => model.hfRepo.toLowerCase() === repo.toLowerCase());
+  const visible = modelByRepo(repo);
+  if (visible ?? hidden) {
+    return { warnings: [], suggestions: [], existingId: (visible ?? hidden)?.id, existingHidden: Boolean(hidden) };
+  }
+  if (!/gguf/i.test(repo)) {
+    const [owner = 'demo', name = 'model'] = repo.split('/');
+    const base = name.replace(/-GGUF$/i, '');
+    return {
+      problem: `${repo} has no GGUF file, so LM Studio cannot load it.`,
+      suggestions: [`lmstudio-community/${base}-GGUF`, `ggml-org/${base}-GGUF`, `bartowski/${owner}_${base}-GGUF`],
+      warnings: [],
+      existingHidden: false,
+    };
+  }
+  return {
+    entry: draftEntry(repo, body),
+    warnings: ['Demo data: the mock server does not call Hugging Face.'],
+    suggestions: [],
+    existingHidden: false,
+  };
+}
+
+function addFromLink(body?: AddModelRequest): ModelEntry {
+  const draft = inspectLink(body);
+  if (draft.problem || !draft.entry) {
+    throw new ApiClientError(draft.problem ?? 'Cannot add that model.', 422, 'cannot_add', draft.suggestions[0]);
+  }
+  if (draft.existingId) throw new ApiClientError(`'${draft.existingId}' is already in the catalog.`, 400, 'bad_request');
+  const entry = draft.entry;
+  const id = uniqueId(slug(entry.name) || 'model');
+  const added: ModelEntry = { ...entry, id, hfRepo: entry.hfRepo, name: entry.name };
+  state.models.push(added);
+  return added;
+}
+
+function uniqueId(base: string): string {
+  const taken = new Set([...state.models, ...state.catalog.hidden].map((model) => model.id));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}
+
+function pickFile(folder: boolean): FileDraft {
+  const name = folder ? 'GLiNER2 Tiny' : 'Tiny Local';
+  const entry = demoModel({
+    id: '',
+    name,
+    kind: folder ? 'decision' : 'llm',
+    family: name.split(' ')[0],
+    paramsB: folder ? 0.49 : 1.08,
+    releaseDate: '',
+    license: 'Apache-2.0',
+    description: 'Read from the file you chose. This is demo data.',
+    hfRepo: '',
+    engine: folder ? 'gliner2' : 'lmstudio',
+    adapter: folder ? 'gliner2' : 'chat',
+    origin: 'user',
+    source: 'file',
+    files: [
+      {
+        quant: folder ? 'F32' : 'Q8_0',
+        file: folder ? 'model.safetensors' : 'Tiny-Local-Q8_0.gguf',
+        sizeBytes: folder ? 1.9 * GIB : 1.08 * GIB,
+        downloaded: false,
+        isDefault: true,
+      },
+    ],
+    downloaded: false,
+    sizeOnDiskBytes: 0,
+  });
+  return {
+    canceled: false,
+    token: `mock-${Date.now()}`,
+    path: folder ? 'C:\\models\\gliner2-tiny' : 'C:\\models\\Tiny-Local-Q8_0.gguf',
+    folder,
+    sizeBytes: folder ? 1.9 * GIB : 1.08 * GIB,
+    entry,
+    warnings: [],
+  };
+}
+
+function importFromFile(body?: ImportFileRequest): ModelEntry {
+  if (!body?.token || !body.name) {
+    throw new ApiClientError('Choose a file first.', 422, 'bad_request', 'Open the dialog and pick a .gguf file.');
+  }
+  const folder = body.kind === 'decision';
+  const id = uniqueId(slug(body.name) || 'model');
+  const entry = demoModel({
+    id,
+    name: body.name,
+    kind: body.kind,
+    vendor: body.vendor ?? 'Local',
+    paramsB: body.paramsB ?? (folder ? 0.49 : 1.08),
+    license: body.license ?? 'Apache-2.0',
+    releaseDate: body.releaseDate ?? '',
+    description: body.description ?? 'Imported from a file on this computer. This is demo data.',
+    languages: body.languages ?? ['en'],
+    hfRepo: `local/${id}`,
+    engine: folder ? 'gliner2' : 'lmstudio',
+    adapter: folder ? 'gliner2' : 'chat',
+    origin: 'user',
+    source: 'file',
+    files: [
+      {
+        quant: folder ? 'F32' : 'Q8_0',
+        file: folder ? 'model.safetensors' : 'model.gguf',
+        sizeBytes: folder ? 1.9 * GIB : 1.08 * GIB,
+        downloaded: true,
+        isDefault: true,
+      },
+    ],
+    downloaded: true,
+    sizeOnDiskBytes: folder ? 1.9 * GIB : 1.08 * GIB,
+  });
+  state.models.push(entry);
+  return entry;
+}
+
+function removeModel(modelId: string, deleteFiles: boolean): string {
+  const index = state.models.findIndex((model) => model.id === modelId);
+  const model = state.models[index];
+  if (!model) throw new ApiClientError('Model not found', 404, 'not_found');
+  if ((model.origin ?? 'builtin') === 'builtin') {
+    state.models.splice(index, 1);
+    state.catalog.hidden.push(model);
+    return `${model.name} is hidden from the catalog.`;
+  }
+  state.models.splice(index, 1);
+  if (deleteFiles) {
+    for (const file of model.files) file.downloaded = false;
+    model.downloaded = false;
+    model.sizeOnDiskBytes = 0;
+  }
+  return `${model.name} was removed from your catalog.`;
+}
+
+function restoreModel(modelId: string): ModelEntry {
+  const index = state.catalog.hidden.findIndex((model) => model.id === modelId);
+  const model = state.catalog.hidden[index];
+  if (!model) throw new ApiClientError('Model not found', 404, 'not_found');
+  state.catalog.hidden.splice(index, 1);
+  state.models.push(model);
+  return model;
+}
+
+function catalogInfo(): CatalogInfo {
+  return { folder: state.catalog.folder, hidden: state.catalog.hidden, problems: state.catalog.problems };
 }
 
 /* ---------------------------------------------------------------- engines */
@@ -550,6 +837,17 @@ export async function mockRequest<T>(method: HttpMethod, path: string, body?: un
       break;
     case 'models':
       if (method === 'GET' && !id) return respond(state.models);
+      if (!id && method === 'POST') return respond(addFromLink(body as AddModelRequest));
+      if (id === 'inspect' && method === 'POST') return respond(inspectLink(body as AddModelRequest));
+      if (id === 'pick-file' && method === 'POST') {
+        return respond(pickFile(Boolean((body as { folder?: boolean } | undefined)?.folder)));
+      }
+      if (id === 'import' && method === 'POST') return respond(importFromFile(body as ImportFileRequest));
+      if (id && method === 'POST' && action === 'remove') {
+        const deleteFiles = Boolean((body as { deleteFiles?: boolean } | undefined)?.deleteFiles);
+        return respond({ ok: true, message: removeModel(id, deleteFiles) } satisfies Ack);
+      }
+      if (id && method === 'POST' && action === 'restore') return respond(restoreModel(id));
       if (id && method === 'POST' && action === 'download') {
         startDownload(id, (body as { quant?: string } | undefined)?.quant);
         return respond(ok);
@@ -562,6 +860,9 @@ export async function mockRequest<T>(method: HttpMethod, path: string, body?: un
         deleteModel(id);
         return respond(ok);
       }
+      break;
+    case 'catalog':
+      if (method === 'GET' && !id) return respond(catalogInfo());
       break;
     case 'tasks':
       return respond(state.tasks);

@@ -1,9 +1,9 @@
-import { ChevronRight, CircleCheck, Download, FlaskConical, SquareArrowOutUpRight, Trash, X } from 'lucide-react';
+import { ChevronRight, CircleCheck, Download, Ellipsis, FlaskConical, SquareArrowOutUpRight, Trash, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useLive } from '../../app/live';
 import { useToast } from '../../app/toast';
-import { useCancelDownload, useDeleteModel, useDownloadModel } from '../../api/queries';
+import { useCancelDownload, useDeleteModel, useDownloadModel, useRemoveModel } from '../../api/queries';
 import type { ModelEntry, ModelFile } from '../../api/types';
 import { useI18n, type MessageKey } from '../../i18n/core';
 import { formatBytes, formatDuration, formatMonth, formatNumber, formatParams, formatPercent, formatRate } from '../../lib/format';
@@ -27,13 +27,19 @@ export function ModelCard({ model }: { model: ModelEntry }) {
 
   const [quant, setQuant] = useState(() => defaultFile(model)?.quant ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [deleteOnRemove, setDeleteOnRemove] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const startDownload = useDownloadModel();
   const cancelDownload = useCancelDownload();
   const deleteModel = useDeleteModel();
+  const removeModel = useRemoveModel();
 
   const file = model.files.find((f) => f.quant === quant) ?? defaultFile(model);
   const fileSize = file?.sizeBytes;
   const headingId = `model-${model.id}`;
+  const fromFile = model.source === 'file';
+  const addedByUser = model.origin === 'user';
 
   const onDelete = () => {
     deleteModel.mutate(model.id, {
@@ -43,6 +49,20 @@ export function ModelCard({ model }: { model: ModelEntry }) {
       },
       onError: () => setConfirmDelete(false),
     });
+  };
+
+  const onRemove = () => {
+    removeModel.mutate(
+      { id: model.id, deleteFiles: deleteOnRemove },
+      {
+        onSuccess: () => {
+          setConfirmRemove(false);
+          setDeleteOnRemove(false);
+          toast.show({ tone: 'success', title: t('models.removedToast', { name: model.name }) });
+        },
+        onError: () => setConfirmRemove(false),
+      },
+    );
   };
 
   const progress = download && download.totalBytes > 0 ? download.receivedBytes / download.totalBytes : 0;
@@ -64,11 +84,49 @@ export function ModelCard({ model }: { model: ModelEntry }) {
             {model.family && model.family !== model.name ? ` · ${model.family}` : ''}
           </p>
         </div>
-        {model.downloaded ? (
-          <Chip tone="good" icon={<CircleCheck size={14} aria-hidden="true" />}>
-            {t('models.downloadedWithSize', { size: formatBytes(model.sizeOnDiskBytes, locale) })}
-          </Chip>
-        ) : null}
+        <div className="model-card__header-actions">
+          {model.downloaded ? (
+            <Chip tone="good" icon={<CircleCheck size={14} aria-hidden="true" />}>
+              {t('models.downloadedWithSize', { size: formatBytes(model.sizeOnDiskBytes, locale) })}
+            </Chip>
+          ) : null}
+          <div
+            className="menu"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false);
+            }}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={t('models.menu', { name: model.name })}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((value) => !value)}
+            >
+              <Ellipsis size={16} aria-hidden="true" />
+            </Button>
+            {menuOpen ? (
+              <ul className="menu__list" role="menu" aria-label={t('models.menu', { name: model.name })}>
+                <li role="none">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu__item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setConfirmRemove(true);
+                    }}
+                  >
+                    <Trash size={15} aria-hidden="true" />
+                    {t('models.removeFromCatalog')}
+                  </button>
+                </li>
+              </ul>
+            ) : null}
+          </div>
+        </div>
       </header>
 
       <p className="model-card__description">{model.description}</p>
@@ -98,6 +156,12 @@ export function ModelCard({ model }: { model: ModelEntry }) {
       </dl>
 
       <div className="model-card__chips" aria-label={t('models.capabilities')} role="group">
+        {addedByUser ? (
+          <Chip tone="accent" strong>
+            {t('models.addedByYou')}
+          </Chip>
+        ) : null}
+        {fromFile ? <Chip outline>{t('models.fromFile')}</Chip> : null}
         {model.capabilities.map((capability) => (
           <Chip key={capability}>{t(`kind.${capability}`)}</Chip>
         ))}
@@ -158,7 +222,7 @@ export function ModelCard({ model }: { model: ModelEntry }) {
             <ButtonLink to={`/run?models=${encodeURIComponent(model.id)}`} variant="primary" size="sm" icon={<FlaskConical size={15} aria-hidden="true" />}>
               {t('models.benchmark')}
             </ButtonLink>
-            {file && !file.downloaded ? (
+            {file && !file.downloaded && !fromFile ? (
               <Button
                 size="sm"
                 icon={<Download size={15} aria-hidden="true" />}
@@ -168,7 +232,7 @@ export function ModelCard({ model }: { model: ModelEntry }) {
                 {t('models.downloadWithSize', { size: fileSize ? formatBytes(fileSize, locale) : file.quant })}
               </Button>
             ) : null}
-            {model.deepLink ? (
+            {model.deepLink && !fromFile ? (
               <a className="btn btn--secondary btn--sm" href={model.deepLink}>
                 <SquareArrowOutUpRight size={15} aria-hidden="true" />
                 {t('models.openInLmStudio')}
@@ -185,7 +249,7 @@ export function ModelCard({ model }: { model: ModelEntry }) {
               <Trash size={16} aria-hidden="true" />
             </Button>
           </>
-        ) : (
+        ) : fromFile ? null : (
           <>
             <Button
               variant="primary"
@@ -255,8 +319,12 @@ export function ModelCard({ model }: { model: ModelEntry }) {
           </div>
           <p className="muted small">{model.languages.join(', ')}</p>
           <div className="row">
-            <ExternalLink href={`https://huggingface.co/${model.hfRepo}`}>{t('models.huggingFace')}</ExternalLink>
-            {model.homepage ? <ExternalLink href={model.homepage}>{t('models.homepage')}</ExternalLink> : null}
+            {fromFile ? null : (
+              <ExternalLink href={`https://huggingface.co/${model.hfRepo}`}>{t('models.huggingFace')}</ExternalLink>
+            )}
+            {model.homepage && !fromFile ? (
+              <ExternalLink href={model.homepage}>{t('models.homepage')}</ExternalLink>
+            ) : null}
           </div>
         </div>
       </details>
@@ -270,6 +338,32 @@ export function ModelCard({ model }: { model: ModelEntry }) {
         onConfirm={onDelete}
         onCancel={() => setConfirmDelete(false)}
       />
+
+      <ConfirmDialog
+        open={confirmRemove}
+        title={t('models.removeTitle', { name: model.name })}
+        text={
+          <div className="stack stack--sm">
+            <p>{t(addedByUser ? 'models.removeTextUser' : 'models.removeTextBuiltin')}</p>
+            {model.downloaded ? (
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={deleteOnRemove}
+                  onChange={(event) => setDeleteOnRemove(event.target.checked)}
+                />
+                {t('models.removeDeleteFiles', { size: formatBytes(model.sizeOnDiskBytes, locale) })}
+              </label>
+            ) : null}
+          </div>
+        }
+        confirmLabel={t('models.remove')}
+        busy={removeModel.isPending}
+        onConfirm={onRemove}
+        onCancel={() => setConfirmRemove(false)}
+      />
+
+      {removeModel.isError ? <ErrorNotice error={removeModel.error} /> : null}
     </article>
   );
 }
