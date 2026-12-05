@@ -98,6 +98,8 @@ jobs:
     needs: [python, web, conventional-title]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      statuses: write   # only for the last step, on workflow_dispatch runs
     steps:
       - name: Every job passed
         env:
@@ -110,3 +112,16 @@ jobs:
               *) echo "::error::A required job ended with '$result'."; exit 1 ;;
             esac
           done
+
+      # GitHub does not show runs started with workflow_dispatch on pull requests, so the required
+      # `build` check would stay missing on the release pull request (release-please.yml starts this
+      # run there). Report the same result as a commit status, which the ruleset also accepts.
+      - name: Report the result to the pull request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA"
+          -f state=success -f context=build
+          -f description="All CI jobs passed (workflow_dispatch run)"
+          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
