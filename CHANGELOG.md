@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/frederico-kluser/bancada/compare/v0.2.0...v0.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* import a folder from the cli with an explicit kind ([#12](https://github.com/frederico-kluser/bancada/issues/12)) ([d6dda8f](https://github.com/frederico-kluser/bancada/commit/d6dda8fe1f12e73592163fbc12c236e3248e2c38))
+
 ## [0.2.0](https://github.com/frederico-kluser/bancada/compare/v0.1.0...v0.2.0) (2026-12-05)
 
 
