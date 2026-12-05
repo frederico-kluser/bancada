@@ -7,7 +7,7 @@
 Você inicia pelo terminal e abre o app web. Escolhe modelos de 2026 com até 2B de parâmetros e recebe
 notas com intervalo de confiança ao lado de tokens por segundo, latência, watts e joules, tudo medido na sua GPU.
 
-[English](README.md) · [Modelos](docs/models.md) · [Benchmarks](docs/benchmarks.md) · [Motores](docs/engines.md)
+[English](README.md) · [Modelos](docs/models.md) · [Adicionar modelos](docs/adding-models.pt-BR.md) · [Benchmarks](docs/benchmarks.md) · [Motores](docs/engines.md)
 
 ![Visão geral do Bancada: GPU, motores e telemetria ao vivo](docs/images/overview.png)
 
@@ -66,11 +66,17 @@ Toda execução pode ser exportada em JSON, CSV ou Markdown.
 ```bash
 uv run bancada doctor                      # GPU, driver, motores e disco: o que está pronto e o que falta
 uv run bancada models                      # catálogo e o que já está baixado
+uv run bancada add LiquidAI/LFM2.5-350M-GGUF   # adiciona um modelo por link do Hugging Face
+uv run bancada add ~/Downloads/modelo.gguf     # …ou por um arquivo .gguf que você já tem
+uv run bancada remove meu-modelo           # tira do catálogo (embutidos são ocultados, não apagados)
 uv run bancada pull lfm3-1.7b              # baixa direto na pasta de modelos do LM Studio
 uv run bancada pull gliner2.5-decide       # baixa um modelo GLiNER em ~/.bancada/models
 uv run bancada run --models lfm3-1.7b,gliner2.5-decide --tasks fast-decisions,banking77,speed --samples 100
 uv run bancada runs                        # execuções anteriores
 ```
+
+[docs/adding-models.pt-BR.md](docs/adding-models.pt-BR.md) explica como adicionar, remover e restaurar
+modelos, e como propor um modelo para o catálogo curado.
 
 ## O que vem incluído
 

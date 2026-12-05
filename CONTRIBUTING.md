@@ -57,6 +57,10 @@ uv run pytest -m gpu
 Models live in [`src/bancada/data/models.toml`](src/bancada/data/models.toml). The rule is strict:
 **released in 2026 and at most ~2B parameters** (total, as counted in the safetensors).
 
+To use a model yourself — any GGUF, any GLiNER2 checkpoint, no rule about size or year — you do not need
+to touch this file: see [docs/adding-models.md](docs/adding-models.md) for the app and CLI.
+The rest of this section is for the curated list.
+
 - Use the vendor's own repository when it exists; give exact file names and byte sizes
   (`https://huggingface.co/api/models/<repo>/tree/main`).
 - `engine = "lmstudio"` + `adapter = "chat"` for GGUF LLMs; `adapter = "systemone"` for GGUF

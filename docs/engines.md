@@ -43,7 +43,9 @@ advertises the `decisions` output. Every question needs `instructions`:
 
 LM Studio's bundled runtime (llama.cpp 2.86.0) includes the Liquid AI d1 architectures (`lfm2-d1`, `lfm3-d1`).
 Upstream llama.cpp documents more: `laya`, `vllm-d3`, `openjev`, `clef`, `pplx-decider`, `h2o-lightning` and
-`granite-switch`. They reach LM Studio when its runtime catches up (`lms runtime update`).
+`granite-switch`. LM Studio 0.4.26 (October 2026) added `/v1/systemone` and `/v1/decisions`, and its engine
+2.64.0 loads `vllm-d3` (verified with TurinTech's d3-mini card); `laya` entered llama.cpp in v0.6.0 but has no
+reported LM Studio load yet. Run `lms runtime update` to pick up a newer engine.
 Right after a load, Bancada sends one probe question. If LM Studio cannot serve the model, the run stops with
 that message instead of failing on every item.
 

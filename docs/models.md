@@ -1,6 +1,8 @@
 # Models
 
 Bancada ships a curated catalog in [`src/bancada/data/models.toml`](../src/bancada/data/models.toml).
+To add a model of your own — a GGUF file, a GLiNER2 folder or a Hugging Face link — see
+[adding-models.md](adding-models.md); those live in `~/.bancada/catalog/` and are not part of this list.
 
 ## Rules
 
@@ -90,12 +92,19 @@ matches one of its tasks.
 | MiniCPM5 2B, K2-Horizon 3.7B, Ling 3.0 Tiny | 2.6B, 3.7B and 7.9B (total), over the limit. |
 | Gemma 3 270M, Granite 4.0 (Micro, 350M, H 350M, H 1B), Phi-4 Mini, Ministral 3 3B, EXAONE 4.0 1.2B | Released before 2026. Ministral 3 3B is also over the size limit. |
 | Tiny Aya Global | 3.35B parameters and a non-commercial license. |
-| Laya, Laya Multilingual (ConvAI Innovations) | Apache-2.0 encoders (0.42B and 0.32B). llama.cpp upstream lists a `laya` decision architecture, but LM Studio's bundled runtime (llama.cpp 2.86.0) does not appear to include it, and the published GGUF targets LM-Kit. They are a candidate for an Ollama or `llama-server` adapter. |
-| d3-lite, d3-edge (vLLM Semantic Router) | Transformers checkpoints only. llama.cpp upstream lists `vllm-d3`; same situation as Laya. |
+| Laya (ConvAI Innovations, 2026-09-18) | Apache-2.0, 421M, and llama.cpp serves `laya` since v0.6.0 (PR #29818), but no LM Studio load after 0.4.26 has been reported, and it is not a d1 model. A candidate for an Ollama or `llama-server` adapter. |
+| Laya Multilingual (ConvAI Innovations) | The repository is gated, and it is not a d1 model. |
+| d3 family (vLLM Semantic Router) | `vllm-d3` does load in LM Studio (engine 2.64.0, verified with d3-mini), but every member is over 2B — d3.1-nano is 2,213,241,664 and d3-mini about 4.9B — and the family is not d1. |
 | Crivo and Crivo-Prumo (68M, 400M) | CC-BY-NC-4.0, and they need their own `decision-index` runtime. |
 | Amber 150M | CC-BY-NC-4.0, a PyTorch-only checkpoint with no published evaluation. |
 | tasksource-decider-nano | 149M parameters with a feature-extraction head and no standard decision runtime. |
-| turion-jev 0.8B (GGUF) | Published in late November 2026 by a small organization with no evaluations yet. It could be added later. |
+| turion-jev 0.8B (Turion AI, 2026-11-23) | Apache-2.0 and 752M, with evaluations now published (Decision Index 0.3 public 26.0, Proxy Full 68.28), but a decision model outside the d1 family: its GGUF advertises the plain `qwen35` architecture and the typed readout needs Turion's `turion_jev` package. |
+| d1-Omni-2B (Liquid AI, 2026-10-24) | 2,166,928,384 parameters in the safetensors, over the limit. The GGUF's 1,728,801,600 is the text backbone; the audio and vision encoders are a separate 609,956,896-byte `mmproj`. |
+| LFM3-Omni-2B, LFM3-Audio-2B (Liquid AI) | 2.17B and 2.00B in the safetensors, over the limit. |
+| GLiDE 0.4B/0.8B/2B (Fastino) | Fastino Community Licence, served by the `glide` package only: no GGUF, and not GLiNER2. |
+| GLiNER2.5 base/small/multi v1 (Fastino) | Apache-2.0, run by `gliner2`, but extraction backbones with no decision head and no published Fast Decisions result. |
+| Sico-GUI 0.8B (Microsoft, 2026-12-04) | MIT, 853M and third-party GGUFs, but an Android GUI agent evaluated only on AndroidWorld: no general score, so it cannot be ordered in the LLM table. |
+| granite-docling-v2-2b, vela3.1 pico 150M/380M, MiniCPM5-15B-A2.5B, Qwen4-35B-A3B | 2,683,522,544 and 2,213,241,664 parameters, 15B and 35B: over the limit, and mostly not text models. |
 
 Decision models that LM Studio does serve are the LiquidAI d1 family (`lfm2-d1`/`lfm3-d1`). For those,
 Bancada checks right after loading that LM Studio answers System One questions, and it stops with a clear
