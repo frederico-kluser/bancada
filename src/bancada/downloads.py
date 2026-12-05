@@ -61,9 +61,7 @@ class Downloader:
 
     async def start(self, model: CatalogModel, quant: str | None) -> None:
         if model.entry.source == "file":
-            raise ValueError(
-                f"{model.entry.name} came from a file on this computer: there is nothing to download."
-            )
+            raise ValueError(f"{model.entry.name} came from a file on this computer: there is nothing to download.")
         if self.active(model.id):
             return
         file = model.file(quant)

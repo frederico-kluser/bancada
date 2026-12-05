@@ -398,13 +398,17 @@ def entry_for(facts: FileFacts, model_id: str, **overrides: Any) -> ModelEntry:
     kind = overrides.pop("kind", None) or facts.kind
     description = overrides.pop("description", None) or f"{name}, imported from a file on this computer."
     languages = overrides.pop("languages", None) or facts.languages or ["en"]
-    capabilities = ["classification", "decision", "speed"] if kind == "decision" else [
-        "mcq",
-        "math",
-        "classification",
-        "decision",
-        "speed",
-    ]
+    capabilities = (
+        ["classification", "decision", "speed"]
+        if kind == "decision"
+        else [
+            "mcq",
+            "math",
+            "classification",
+            "decision",
+            "speed",
+        ]
+    )
     return ModelEntry(
         id=model_id,
         name=name,

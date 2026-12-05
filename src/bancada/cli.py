@@ -217,13 +217,17 @@ def _overrides(args: argparse.Namespace) -> dict:
         values["name"] = args.name.strip()
     if args.kind:
         values["kind"] = args.kind
-        values["capabilities"] = ["classification", "decision", "speed"] if args.kind == "decision" else [
-            "mcq",
-            "math",
-            "classification",
-            "decision",
-            "speed",
-        ]
+        values["capabilities"] = (
+            ["classification", "decision", "speed"]
+            if args.kind == "decision"
+            else [
+                "mcq",
+                "math",
+                "classification",
+                "decision",
+                "speed",
+            ]
+        )
     if args.vendor:
         values["vendor"] = args.vendor.strip()
     if args.params is not None:
@@ -378,7 +382,6 @@ def restore(args: argparse.Namespace) -> int:
         return 2
     console.print(f"[green]✓[/] {entry.name} [dim]({entry.id})[/] is back in the catalog.")
     return 0
-
 
 
 def list_tasks(_: argparse.Namespace) -> int:
