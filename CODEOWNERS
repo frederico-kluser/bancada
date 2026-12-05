@@ -1,0 +1,3 @@
+# Every path is owned by the maintainer. Pull requests are required on main
+# (squash merge only, CI must pass); see .github/rulesets/.
+*       @frederico-kluser

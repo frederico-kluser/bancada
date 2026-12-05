@@ -1,0 +1,112 @@
+# CI for Bancada: Python (ruff, pytest) and the web UI (eslint, tsc, vitest, build).
+# `build` aggregates every job; it is the status check that main requires.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Release Please starts this run on its release pull request (see release-please.yml).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python · ruff and pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install (locked; skips the multi-GB CUDA wheels no CPU test needs)
+        run: |
+          mkdir -p web/dist
+          skip=$(grep -E '^name = "(torch|triton|nvidia-[a-z0-9-]+)"$' uv.lock \
+            | sed -E 's/^name = "(.*)"$/--no-install-package \1/' | sort -u | tr '\n' ' ')
+          uv sync --locked $skip
+
+      - name: Lint
+        run: uv run --no-sync ruff check src tests
+
+      - name: Format
+        run: uv run --no-sync ruff format --check src tests
+
+      - name: Test
+        run: uv run --no-sync pytest
+
+  web:
+    name: Web · eslint, tsc, vitest and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  conventional-title:
+    name: Conventional Commit title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the pull request title (it becomes the squash commit)
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+$'
+          if [[ "$TITLE" =~ $pattern ]] && [ "${#TITLE}" -le 72 ]; then
+            echo "OK: $TITLE"
+          else
+            echo "::error::Use a Conventional Commit title of at most 72 characters, e.g. 'feat(runner): add task'. Got: $TITLE"
+            exit 1
+          fi
+
+  build:
+    name: build
+    if: always()
+    needs: [python, web, conventional-title]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A required job ended with '$result'."; exit 1 ;;
+            esac
+          done

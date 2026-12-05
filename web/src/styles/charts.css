@@ -1,0 +1,222 @@
+/*
+ * Hand-written SVG charts. Marks use the --series-* tokens; all text uses ink
+ * tokens (never a series color). Grid and axes stay recessive (hairlines).
+ */
+
+.chart {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  touch-action: pan-y;
+}
+
+.chart:focus-visible,
+.barchart:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.chart__svg,
+.chart svg,
+.barchart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart--spark {
+  margin-top: var(--space-3);
+}
+
+.chart__tick {
+  fill: var(--chart-ink-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__label {
+  fill: var(--chart-ink);
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart__axis-title {
+  fill: var(--chart-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chart__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+/* ---------------------------------------------------------------- tooltip */
+.chart-tooltip {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 112px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--separator);
+  border-radius: 10px;
+  background: var(--elevated);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-13);
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-tooltip__label {
+  color: var(--text-2);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chart-tooltip__value {
+  color: var(--text);
+  font-size: var(--fs-15);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip__meta {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------------- legend */
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------- bar charts */
+.barchart {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(96px, 32%) 64px minmax(0, 1fr);
+  column-gap: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.barchart--dumbbell {
+  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr) 76px;
+}
+
+.barchart__labels,
+.barchart__values {
+  min-width: 0;
+}
+
+.barchart__label {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-13);
+  line-height: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barchart__label--two {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.25;
+}
+
+.barchart__label--two > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barchart__sublabel {
+  color: var(--text-2);
+  font-size: var(--fs-11);
+}
+
+.barchart__value {
+  color: var(--text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 36px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.barchart__label.is-active,
+.barchart__value.is-active {
+  font-weight: 700;
+}
+
+.barchart__plot {
+  position: relative;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------- data table twin */
+.table-toggle__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px 0 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.table-toggle__button:hover {
+  background: var(--accent-soft);
+}
+
+.table-toggle__chevron {
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.table-toggle__button[aria-expanded='true'] .table-toggle__chevron {
+  transform: rotate(90deg);
+}
+
+.table-toggle__content {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .barchart {
+    grid-template-columns: minmax(80px, 34%) 56px minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .barchart--dumbbell {
+    grid-template-columns: minmax(90px, 34%) minmax(0, 1fr) 64px;
+  }
+}
