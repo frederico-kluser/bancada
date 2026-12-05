@@ -45,11 +45,12 @@ merges — rebase não é.
    `!` ou rodapé `BREAKING CHANGE:` → versão MAJOR. Imposto também **no servidor**:
    o status check obrigatório `build` valida as mensagens (e, em planos Enterprise,
    o ruleset "Convenção de Mensagens de Commit").
-4. **A versão é cálculo, nunca digitação**:
-   `python3 ~/.claude/skills/opensource-project/scripts/oss-version.py next` (`feat`→MINOR, `fix`→PATCH,
-   `!`→MAJOR). Bump manual só com justificação explícita do utilizador.
-5. **CHANGELOG gerado, nunca reescrito**:
-   `python3 ~/.claude/skills/opensource-project/scripts/oss-changelog.py --write`.
+4. **A versão é cálculo, nunca digitação**: neste projeto o **release-please** calcula-a
+   no PR de release (`feat`→MINOR, `fix`→PATCH, `!`→MAJOR, as mesmas regras de
+   `python3 ~/.claude/skills/opensource-project/scripts/oss-version.py next`, que serve para conferir).
+   Bump manual só com justificação explícita do utilizador.
+5. **CHANGELOG gerado, nunca reescrito**: o release-please escreve-o no PR de release.
+   Não correr `oss-changelog.py --write` nem editar `CHANGELOG.md` à mão (entradas duplicadas).
 6. **Zero segredos** no código ou no histórico:
    `bash ~/.claude/skills/opensource-project/scripts/oss-gate.sh push --scan-only` antes de submeter;
    credenciais entram apenas via `echo "$X" | gh secret set --env production`.
@@ -89,8 +90,8 @@ Convencionais nesta máquina — qualquer projeto, qualquer remoto.
 | "push" / "sobe" | branch ≠ ramos protegidos e nome `<tipo>/<slug>` → `oss-gate.sh push` → `git push -u origin <branch>` |
 | "atualiza/sincroniza a branch" | `git fetch origin && git merge origin/main` (ou `git pull`) — **nunca rebase** |
 | "abre PR" / "faz merge" | título Convencional = mensagem do squash → `gh pr create --base main` → `gh pr checks --watch` → `gh pr merge --squash --delete-branch` (**squash é merge; rebase nunca**) |
-| "muda/sobe a versão" | `oss-version.py next` → aplicar o valor nos manifestos → `oss-changelog.py --write` |
-| "faz release" / "publica" | `oss-gate.sh release --version X.Y.Z` → commit de release → `git tag -a vX.Y.Z` → `gh release create vX.Y.Z --verify-tag --notes-file` → publicação via CI com secrets em Environment |
+| "muda/sobe a versão" | `oss-version.py next` para conferir → a versão e o CHANGELOG chegam no PR de release do release-please (`chore(main): release X.Y.Z`); nunca editar à mão |
+| "faz release" / "publica" | `oss-gate.sh release --version X.Y.Z` → `gh pr checks --watch` no PR de release do release-please → `gh pr merge --squash --delete-branch`; o release-please cria a tag `vX.Y.Z` e a release. **Nunca** criar tags ou releases à mão |
 | "muda CI/workflows" | editar `.github/workflows/` → `oss-pin-actions.sh` → confirmar que o nome do job bate certo com o `context` do ruleset |
 | "adiciona/atualiza dependências" | lockfile atualizado + testes + `oss-gate.sh push --scan-only` (sem segredos, sem pins quebrados) |
 

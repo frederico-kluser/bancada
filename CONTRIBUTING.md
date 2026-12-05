@@ -73,9 +73,17 @@ a converter test in `tests/test_tasks.py`.
 
 ## Releases
 
-Maintainers release from `main`: the version is computed from the Conventional Commits since the last
-tag (feat → minor, fix → patch, `!` → major; pre-1.0 rules apply), the changelog is generated, and an
-annotated `vX.Y.Z` tag plus a GitHub release are published. Tags are immutable.
+Releases are automated with [release-please](https://github.com/googleapis/release-please):
+
+1. Every merge to `main` updates a release pull request, `chore(main): release X.Y.Z`. It carries the
+   version computed from the Conventional Commits since the last tag (`feat` → minor, `fix` → patch,
+   `!` or `BREAKING CHANGE:` → major), the generated `CHANGELOG.md` section, and the version bump in
+   `pyproject.toml`, `src/bancada/__init__.py` and `uv.lock`.
+2. CI runs on it like on any other pull request.
+3. A maintainer merges it once CI is green. Release Please then tags `vX.Y.Z` and publishes the GitHub
+   release with the same notes. Tags are immutable.
+
+Never edit the version or `CHANGELOG.md` by hand.
 
 ## Code of conduct
 

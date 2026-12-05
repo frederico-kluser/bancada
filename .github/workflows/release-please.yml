@@ -1,0 +1,42 @@
+# Release Please keeps a release pull request up to date from the Conventional Commits on main.
+# Merging that pull request tags vX.Y.Z and publishes the GitHub release with the generated notes.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Never cancel a release in progress.
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release pull request and GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write        # the release branch, tags and releases
+      pull-requests: write   # open and update the release pull request
+      actions: write         # start CI on the release pull request (see below)
+    steps:
+      - name: Release Please
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # Pushes made with GITHUB_TOKEN do not start workflows, so the release pull request would
+      # wait forever for the required `build` check. workflow_dispatch is the documented exception:
+      # run CI on the release branch so the check reports on its head commit.
+      - name: Run CI on the release pull request
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
