@@ -109,8 +109,8 @@ pipeline running on the GPU. The machine is an RTX 4070 Laptop GPU (8 GB) on Win
 
 | Model | Quality (small samples, 95% CI) | Speed |
 |---|---|---|
-| LFM3 1.7B · Q8_0 | ARC-Challenge 75.0% (53–89, n=20) · GSM8K 85.0% (64–95, n=20) · Banking77 75.0% (n=20) · Fast Decisions 55.0% (290 decisions) | 110–115 tok/s decode · ~11k tok/s prompt · 33 ms to first token · 316–333 tok/s with 8 streams · ~82 W |
-| GLiNER2.5-Decide · BF16 | Fast Decisions 68.1% (63–73, 290 decisions, development split) · Banking77 85.0% (n=20) | 87 items/s at batch 4 · p50 28.8 ms · 0.9 GB weights |
+| LFM3 1.7B · Q8_0 | ARC-Challenge 75.0% (53–89, n=20) · GSM8K 85.0% (64–95, n=20) · Banking77 75.0% (n=20) · Fast Decisions 55.0% (290 decisions) | 110–115 tok/s decode · ~11k tok/s prompt · 33 ms to first token · 316–333 tok/s with 8 streams · 50–82 W |
+| GLiNER2.5-Decide · BF16 | Fast Decisions 68.1% (63–73, 290 decisions, development split) · Banking77 85.0% (n=20) | 87 items/s at batch 4 · p50 28.8 ms · ~1 GB of bf16 weights |
 
 ![A run: scores with confidence intervals, then speed and efficiency](docs/images/run-detail.png)
 
