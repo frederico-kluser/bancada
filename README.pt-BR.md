@@ -99,8 +99,8 @@ e PyTorch 2.11 (CUDA 12.8).
 
 | Modelo | Qualidade (amostras pequenas, IC 95%) | Velocidade |
 |---|---|---|
-| LFM3 1.7B · Q8_0 | ARC-Challenge 75,0% (53–89, n=20) · GSM8K 85,0% (64–95, n=20) · Banking77 75,0% (n=20) · Fast Decisions 55,0% (290 decisões) | 110–115 tok/s na geração · ~11 mil tok/s de prompt · 33 ms até o primeiro token · 316–333 tok/s com 8 fluxos · ~82 W |
-| GLiNER2.5-Decide · BF16 | Fast Decisions 68,1% (63–73, 290 decisões, split de desenvolvimento) · Banking77 85,0% (n=20) | 87 itens/s com lote 4 · p50 28,8 ms · 0,9 GB de pesos |
+| LFM3 1.7B · Q8_0 | ARC-Challenge 75,0% (53–89, n=20) · GSM8K 85,0% (64–95, n=20) · Banking77 75,0% (n=20) · Fast Decisions 55,0% (290 decisões) | 110–115 tok/s na geração · ~11 mil tok/s de prompt · 33 ms até o primeiro token · 316–333 tok/s com 8 fluxos · 50–82 W |
+| GLiNER2.5-Decide · BF16 | Fast Decisions 68,1% (63–73, 290 decisões, split de desenvolvimento) · Banking77 85,0% (n=20) | 87 itens/s com lote 4 · p50 28,8 ms · ~1 GB de pesos em bf16 |
 
 ## Motores: LM Studio e a observação sobre o Ollama
 
