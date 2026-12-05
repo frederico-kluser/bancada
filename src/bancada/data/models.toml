@@ -1,0 +1,699 @@
+# Bancada model catalog.
+#
+# Rule: released in 2026 and at most ~2B parameters (total, as counted in the safetensors).
+# `release_date` is the date the Hugging Face repository was created. Every reference score
+# cites its source; they are self-reported by the vendors unless the note says otherwise.
+# `hf_repo` is where the weights come from: GGUF files for LM Studio models, the original
+# safetensors for GLiNER models. LLMs are ordered by the Artificial Analysis Progress Index.
+#
+# Considered and left out (see docs/models.md): Qwen3.5 2B (2.27B), Gemma 4 E2B (5.1B total),
+# models released before 2026 (Gemma 3, Granite 4.0, Phi-4 Mini, Ministral 3, EXAONE 4.0),
+# and decision models with no runtime here or a non-commercial license (Laya, d3, Crivo,
+# Amber, tasksource-decider-nano).
+
+# ------------------------------------------------------------------------ LLMs
+
+[[models]]
+id = "lfm3-1.7b"
+name = "LFM3 1.7B"
+vendor = "Liquid AI"
+family = "LFM3"
+kind = "llm"
+params_b = 1.73
+release_date = "2026-10-23"
+license = "LFM Open License v1.0"
+languages = ["en", "ar", "zh", "fr", "de", "it", "ja", "ko", "pt", "es", "vi", "th", "id", "hi", "ru", "pl"]
+modalities = ["text"]
+description = "Liquid AI's third-generation edge model: a tri-hybrid of gated short convolutions, sliding-window and global attention, post-trained for agents and tool use, with optional reasoning and a 256K context."
+hf_repo = "LiquidAI/LFM3-1.7B-GGUF"
+homepage = "https://huggingface.co/LiquidAI/LFM3-1.7B"
+tags = ["reasoning", "tool-use", "multilingual", "256k-context"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "Best sub-2B model on Artificial Analysis' tiny leaderboard (Progress Index 229). Its card reports a higher average than 2-9B models such as MiniCPM5-2B and Qwen3.5-4B."
+
+[[models.files]]
+quant = "Q8_0"
+file = "LFM3-1.7B-Q8_0.gguf"
+size_bytes = 1846238496
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "LFM3-1.7B-Q6_K.gguf"
+size_bytes = 1427638304
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "LFM3-1.7B-Q4_K_M.gguf"
+size_bytes = 1099627808
+
+[[models.files]]
+quant = "BF16"
+file = "LFM3-1.7B-BF16.gguf"
+size_bytes = 3466626336
+
+[[models.reference]]
+benchmark = "IFEval"
+value = 96.66
+source = "https://huggingface.co/LiquidAI/LFM3-1.7B"
+note = "Model card: vLLM BF16, temperature 0.6"
+
+[[models.reference]]
+benchmark = "GPQA Diamond"
+value = 63.37
+source = "https://huggingface.co/LiquidAI/LFM3-1.7B"
+note = "Model card: vLLM BF16, temperature 0.6"
+
+[[models.reference]]
+benchmark = "BFCL V4"
+value = 71.39
+source = "https://huggingface.co/LiquidAI/LFM3-1.7B"
+note = "Model card: greedy decoding"
+
+[[models.reference]]
+benchmark = "LiveCodeBench v6"
+value = 73.46
+source = "https://huggingface.co/LiquidAI/LFM3-1.7B"
+note = "Model card: vLLM BF16, temperature 0.6"
+
+[[models.reference]]
+benchmark = "AA Progress Index"
+value = 229
+source = "https://artificialanalysis.ai/models/open-source/tiny"
+note = "Artificial Analysis, tiny open models (up to 4B)"
+
+[[models]]
+id = "lfm3-vl-2b"
+name = "LFM3-VL 2B"
+vendor = "Liquid AI"
+family = "LFM3"
+kind = "llm"
+params_b = 1.92
+release_date = "2026-10-19"
+license = "LFM Open License v1.0"
+languages = ["en", "ar", "zh", "fr", "de", "it", "ja", "ko", "pt", "es", "vi", "th", "id", "hi", "ru", "pl"]
+modalities = ["text", "image"]
+description = "Vision-language sibling of LFM3 1.7B: the same language backbone plus a vision encoder. Bancada benchmarks its text side; the vision projector is not needed for that."
+hf_repo = "LiquidAI/LFM3-VL-2B-GGUF"
+homepage = "https://huggingface.co/LiquidAI/LFM3-VL-2B"
+tags = ["vision", "multilingual"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "Second-best model at or below 2B on Artificial Analysis' tiny leaderboard (Progress Index 173.4)."
+
+[[models.files]]
+quant = "Q8_0"
+file = "LFM3-VL-2B-Q8_0.gguf"
+size_bytes = 1846238496
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "LFM3-VL-2B-Q6_K.gguf"
+size_bytes = 1427638304
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "LFM3-VL-2B-Q4_K_M.gguf"
+size_bytes = 1099627808
+
+[[models.files]]
+quant = "BF16"
+file = "LFM3-VL-2B-BF16.gguf"
+size_bytes = 3466626336
+
+[[models.reference]]
+benchmark = "AA Progress Index"
+value = 173.4
+source = "https://artificialanalysis.ai/models/open-source/tiny"
+note = "Artificial Analysis, tiny open models (up to 4B)"
+
+[[models]]
+id = "minicpm5-1b"
+name = "MiniCPM5 1B"
+vendor = "OpenBMB"
+family = "MiniCPM5"
+kind = "llm"
+params_b = 1.08
+release_date = "2026-05-21"
+license = "Apache-2.0"
+languages = ["en", "zh"]
+modalities = ["text"]
+description = "First model of the MiniCPM5 series: a dense Llama-architecture model with GQA, a 128K context and optional thinking mode."
+hf_repo = "openbmb/MiniCPM5-1B-GGUF"
+homepage = "https://huggingface.co/openbmb/MiniCPM5-1B"
+tags = ["apache-2.0", "reasoning"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "Best Apache-2.0 model near 1B parameters (Artificial Analysis Progress Index 168.7); plain Llama architecture, so every runtime supports it."
+
+[[models.files]]
+quant = "Q8_0"
+file = "MiniCPM5-1B-Q8_0.gguf"
+size_bytes = 1153529216
+default = true
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "MiniCPM5-1B-Q4_K_M.gguf"
+size_bytes = 688065920
+
+[[models.files]]
+quant = "F16"
+file = "MiniCPM5-1B-F16.gguf"
+size_bytes = 2166551936
+
+[[models.reference]]
+benchmark = "MMLU-Pro"
+task_id = "mmlu-pro"
+value = 48.85
+source = "https://huggingface.co/openbmb/MiniCPM5-1B"
+note = "Model card, thinking mode. Bancada runs with reasoning off."
+
+[[models.reference]]
+benchmark = "GPQA Diamond"
+value = 26.26
+source = "https://huggingface.co/openbmb/MiniCPM5-1B"
+note = "Model card, thinking mode"
+
+[[models.reference]]
+benchmark = "AA Progress Index"
+value = 168.7
+source = "https://artificialanalysis.ai/models/open-source/tiny"
+note = "Artificial Analysis, tiny open models (up to 4B)"
+
+[[models]]
+id = "minicpm-v-4.6"
+name = "MiniCPM-V 4.6"
+vendor = "OpenBMB"
+family = "MiniCPM-V"
+kind = "llm"
+params_b = 1.3
+release_date = "2026-04-13"
+license = "Apache-2.0"
+languages = []
+modalities = ["text", "image"]
+description = "OpenBMB's compact vision-language model (Qwen3.5-based language side). Bancada benchmarks its text side."
+hf_repo = "openbmb/MiniCPM-V-4.6-gguf"
+homepage = "https://huggingface.co/openbmb/MiniCPM-V-4.6"
+tags = ["vision", "apache-2.0"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "Strong small vision-language model (Artificial Analysis Progress Index 156.9)."
+
+[[models.files]]
+quant = "Q8_0"
+file = "MiniCPM-V-4_6-Q8_0.gguf"
+size_bytes = 811591616
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "MiniCPM-V-4_6-Q6_K.gguf"
+size_bytes = 629548224
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "MiniCPM-V-4_6-Q4_K_M.gguf"
+size_bytes = 529101504
+
+[[models.files]]
+quant = "F16"
+file = "MiniCPM-V-4_6-F16.gguf"
+size_bytes = 1516275776
+
+[[models.reference]]
+benchmark = "AA Progress Index"
+value = 156.9
+source = "https://artificialanalysis.ai/models/open-source/tiny"
+note = "Artificial Analysis, tiny open models (up to 4B)"
+
+[[models]]
+id = "lfm2.5-1.2b-thinking"
+name = "LFM2.5 1.2B Thinking"
+vendor = "Liquid AI"
+family = "LFM2.5"
+kind = "llm"
+params_b = 1.17
+release_date = "2026-01-20"
+license = "LFM Open License v1.0"
+languages = ["en", "ar", "zh", "fr", "de", "ja", "ko", "es"]
+modalities = ["text"]
+description = "Reasoning variant of LFM2.5 1.2B: hybrid convolution + grouped-query attention, 32K context. It always thinks before answering."
+hf_repo = "LiquidAI/LFM2.5-1.2B-Thinking-GGUF"
+homepage = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking"
+tags = ["reasoning"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "Liquid's sub-1.5B reasoning model (Artificial Analysis Progress Index 139.8); its card reports 85.6 on GSM8K."
+
+[[models.files]]
+quant = "Q8_0"
+file = "LFM2.5-1.2B-Thinking-Q8_0.gguf"
+size_bytes = 1246257792
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "LFM2.5-1.2B-Thinking-Q6_K.gguf"
+size_bytes = 962847360
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "LFM2.5-1.2B-Thinking-Q4_K_M.gguf"
+size_bytes = 730899072
+
+[[models.files]]
+quant = "BF16"
+file = "LFM2.5-1.2B-Thinking-BF16.gguf"
+size_bytes = 2343330432
+
+[[models.reference]]
+benchmark = "GSM8K"
+task_id = "gsm8k"
+value = 85.6
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking"
+note = "Model card, thinking"
+
+[[models.reference]]
+benchmark = "MMLU-Pro"
+task_id = "mmlu-pro"
+value = 49.65
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking"
+note = "Model card, thinking"
+
+[[models.reference]]
+benchmark = "GPQA Diamond"
+value = 37.86
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking"
+note = "Model card, thinking"
+
+[[models.reference]]
+benchmark = "IFEval"
+value = 88.42
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking"
+note = "Model card, thinking"
+
+[[models]]
+id = "k2-horizon-0.9b"
+name = "K2-Horizon 0.9B"
+vendor = "IFM"
+family = "K2-Horizon"
+kind = "llm"
+params_b = 1.08
+release_date = "2026-09-01"
+license = "Apache-2.0"
+languages = ["en", "zh"]
+modalities = ["text"]
+description = "IFM's dense 0.9B (1.08B with embeddings) reasoning model, strong at math and code for its size."
+hf_repo = "IFM/K2-Horizon-0.9B-GGUF"
+homepage = "https://huggingface.co/IFM/K2-Horizon-0.9B"
+tags = ["apache-2.0", "reasoning", "math", "code"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "Apache-2.0 sub-1B reasoning model (Artificial Analysis Progress Index 135.7); its card beats MiniCPM5-1B on AIME and HumanEval+."
+
+[[models.files]]
+quant = "Q8_0"
+file = "K2-Horizon-1B-Q8_0.gguf"
+size_bytes = 1148614016
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "K2-Horizon-1B-Q6_K.gguf"
+size_bytes = 887487872
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "K2-Horizon-1B-Q4_K_M.gguf"
+size_bytes = 666184064
+
+[[models.files]]
+quant = "BF16"
+file = "K2-Horizon-1B-BF16.gguf"
+size_bytes = 2159424896
+
+[[models.reference]]
+benchmark = "AIME 2026"
+value = 48.5
+source = "https://huggingface.co/IFM/K2-Horizon-0.9B"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "GPQA Diamond"
+value = 27.3
+source = "https://huggingface.co/IFM/K2-Horizon-0.9B"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "HumanEval+"
+value = 79.9
+source = "https://huggingface.co/IFM/K2-Horizon-0.9B"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "LiveCodeBench v6"
+value = 37.4
+source = "https://huggingface.co/IFM/K2-Horizon-0.9B"
+note = "Model card"
+
+[[models]]
+id = "lfm2.5-1.2b-instruct"
+name = "LFM2.5 1.2B Instruct"
+vendor = "Liquid AI"
+family = "LFM2.5"
+kind = "llm"
+params_b = 1.17
+release_date = "2026-01-06"
+license = "LFM Open License v1.0"
+languages = ["en", "ar", "zh", "fr", "de", "ja", "ko", "es"]
+modalities = ["text"]
+description = "Instruction-tuned LFM2.5 1.2B: hybrid of double-gated convolutions and grouped-query attention, 32K context, 28T pre-training tokens."
+hf_repo = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF"
+homepage = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct"
+tags = ["fast", "tool-use"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "The most mature runtime support in this list and the instruct baseline LFM3 replaces (Artificial Analysis Progress Index 132.5)."
+
+[[models.files]]
+quant = "Q8_0"
+file = "LFM2.5-1.2B-Instruct-Q8_0.gguf"
+size_bytes = 1246253888
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "LFM2.5-1.2B-Instruct-Q6_K.gguf"
+size_bytes = 962843456
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "LFM2.5-1.2B-Instruct-Q4_K_M.gguf"
+size_bytes = 730895168
+
+[[models.files]]
+quant = "BF16"
+file = "LFM2.5-1.2B-Instruct-BF16.gguf"
+size_bytes = 2343326528
+
+[[models.reference]]
+benchmark = "GSM8K"
+task_id = "gsm8k"
+value = 64.52
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking"
+note = "LFM2.5 card comparison table, instruct"
+
+[[models.reference]]
+benchmark = "MMLU-Pro"
+task_id = "mmlu-pro"
+value = 44.35
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "GPQA Diamond"
+value = 38.89
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "IFEval"
+value = 86.23
+source = "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct"
+note = "Model card"
+
+[[models]]
+id = "qwen3.5-0.8b"
+name = "Qwen3.5 0.8B"
+vendor = "Qwen"
+family = "Qwen3.5"
+kind = "llm"
+params_b = 0.87
+release_date = "2026-02-28"
+license = "Apache-2.0"
+languages = []
+modalities = ["text", "image"]
+description = "Smallest Qwen3.5 model: native vision-language with a 262K context and thinking/non-thinking modes. GGUF from LM Studio's community channel."
+hf_repo = "lmstudio-community/Qwen3.5-0.8B-GGUF"
+homepage = "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+tags = ["apache-2.0", "vision", "baseline"]
+engine = "lmstudio"
+adapter = "chat"
+capabilities = ["mcq", "math", "classification", "decision", "speed"]
+why_included = "The common sub-1B baseline of 2026 (Apache-2.0; Artificial Analysis Progress Index 131.2)."
+
+[[models.files]]
+quant = "Q8_0"
+file = "Qwen3.5-0.8B-Q8_0.gguf"
+size_bytes = 811843040
+default = true
+
+[[models.files]]
+quant = "Q6_K"
+file = "Qwen3.5-0.8B-Q6_K.gguf"
+size_bytes = 629743584
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "Qwen3.5-0.8B-Q4_K_M.gguf"
+size_bytes = 527502816
+
+[[models.reference]]
+benchmark = "MMLU-Pro"
+task_id = "mmlu-pro"
+value = 42.3
+source = "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+note = "Model card, thinking mode. Bancada runs with reasoning off."
+
+[[models.reference]]
+benchmark = "GPQA Diamond"
+value = 11.9
+source = "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+note = "Model card, thinking mode"
+
+[[models.reference]]
+benchmark = "IFEval"
+value = 44.0
+source = "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+note = "Model card, thinking mode"
+
+# ------------------------------------------------------------- decision models
+
+[[models]]
+id = "gliner2.5-decide"
+name = "GLiNER2.5-Decide"
+vendor = "Fastino"
+family = "GLiNER2.5"
+kind = "decision"
+params_b = 0.49
+release_date = "2026-09-23"
+license = "Apache-2.0"
+languages = ["en"]
+modalities = ["text"]
+description = "Fastino's encoder specialist for operational decisions (intent, routing, triage, sentiment, severity, handoff). Many single- or multi-label decisions in one forward pass; no text generation."
+hf_repo = "fastino/GLiNER2.5-Decide"
+homepage = "https://huggingface.co/fastino/GLiNER2.5-Decide"
+tags = ["encoder", "multi-label", "zero-shot", "fast"]
+engine = "gliner2"
+adapter = "gliner2"
+capabilities = ["classification", "decision", "speed"]
+why_included = "Top published score on Fastino's fast-decisions suite (September 2026), at 0.49B parameters."
+
+[[models.files]]
+quant = "F32"
+file = "model.safetensors"
+size_bytes = 1945828140
+default = true
+
+[[models.reference]]
+benchmark = "fast-decisions (held-out test)"
+task_id = "fast-decisions"
+value = 60.2
+source = "https://huggingface.co/fastino/GLiNER2.5-Decide"
+note = "Held-out test split, 300 items per domain. Bancada scores the public development split, so expect different numbers."
+
+[[models]]
+id = "gliner2.5-decide-1b"
+name = "GLiNER2.5-Decide 1B"
+vendor = "Fastino"
+family = "GLiNER2.5"
+kind = "decision"
+params_b = 1.19
+release_date = "2026-09-24"
+license = "Apache-2.0"
+languages = ["en"]
+modalities = ["text"]
+description = "The 1B member of the GLiNER2.5 decision family: same schema-driven API, bigger encoder."
+hf_repo = "fastino/GLiNER2.5-Decide-1B"
+homepage = "https://huggingface.co/fastino/GLiNER2.5-Decide-1B"
+tags = ["encoder", "multi-label", "zero-shot"]
+engine = "gliner2"
+adapter = "gliner2"
+capabilities = ["classification", "decision", "speed"]
+why_included = "Larger GLiNER2.5 decision encoder: 59.6% on fast-decisions, to see what 2.4x the parameters buys."
+
+[[models.files]]
+quant = "F32"
+file = "model.safetensors"
+size_bytes = 4755208228
+default = true
+
+[[models.reference]]
+benchmark = "fast-decisions (held-out test)"
+task_id = "fast-decisions"
+value = 59.6
+source = "https://huggingface.co/fastino/GLiNER2.5-Decide-1B"
+note = "Held-out test split, 300 items per domain. Bancada scores the public development split, so expect different numbers."
+
+[[models]]
+id = "d1-2b"
+name = "d1 2B"
+vendor = "Liquid AI"
+family = "d1"
+kind = "decision"
+params_b = 1.92
+release_date = "2026-10-24"
+license = "LFM Open License v1.0"
+languages = ["en", "ar", "zh", "fr", "de", "it", "ja", "ko", "pt", "es", "vi", "th", "id", "hi", "ru", "pl"]
+modalities = ["text", "image"]
+description = "Liquid AI's System One decision model, post-trained from LFM3-VL-2B: typed questions in, typed answers with calibrated probabilities out, in one forward pass and without generating tokens."
+hf_repo = "LiquidAI/d1-2B-GGUF"
+homepage = "https://huggingface.co/LiquidAI/d1-2B"
+tags = ["system-one", "calibrated", "multilingual"]
+engine = "lmstudio"
+adapter = "systemone"
+capabilities = ["classification", "decision", "speed"]
+why_included = "The leading open d1 model on Liquid's decision board (October 2026); runs in LM Studio through the System One API."
+
+[[models.files]]
+quant = "Q8_0"
+file = "d1-2B-Q8_0.gguf"
+size_bytes = 1846240576
+default = true
+
+[[models.files]]
+quant = "Q4_K_M"
+file = "d1-2B-Q4_K_M.gguf"
+size_bytes = 1099629888
+
+[[models.files]]
+quant = "BF16"
+file = "d1-2B-BF16.gguf"
+size_bytes = 3466628416
+
+[[models.reference]]
+benchmark = "Fast Decisions"
+task_id = "fast-decisions"
+value = 58.8
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "Liquid's model card; the split is not stated."
+
+[[models.reference]]
+benchmark = "Decision Index public suite v0.3"
+value = 51.1
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "DecisionBench (Hanno Labs) v1"
+value = 77.1
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "Model card"
+
+[[models.reference]]
+benchmark = "JevBench v1.4.1"
+value = 77.9
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "Model card"
+
+[[models]]
+id = "gliner2.5-multi-decide"
+name = "GLiNER2.5-multi-Decide"
+vendor = "Fastino"
+family = "GLiNER2.5"
+kind = "decision"
+params_b = 0.29
+release_date = "2026-09-24"
+license = "Apache-2.0"
+languages = ["multilingual", "en"]
+modalities = ["text"]
+description = "Multilingual GLiNER2.5 decision encoder (287M): the same API as GLiNER2.5-Decide for text that is not English, Portuguese included."
+hf_repo = "fastino/GLiNER2.5-multi-Decide"
+homepage = "https://huggingface.co/fastino/GLiNER2.5-multi-Decide"
+tags = ["encoder", "multilingual", "multi-label", "fast"]
+engine = "gliner2"
+adapter = "gliner2"
+capabilities = ["classification", "decision", "speed"]
+why_included = "The multilingual option for Portuguese tasks such as ASSIN 2; 56.7% on fast-decisions (English) at 287M parameters."
+
+[[models.files]]
+quant = "F32"
+file = "model.safetensors"
+size_bytes = 1149461028
+default = true
+
+[[models.reference]]
+benchmark = "fast-decisions (held-out test)"
+task_id = "fast-decisions"
+value = 56.7
+source = "https://huggingface.co/fastino/GLiNER2.5-multi-Decide"
+note = "Held-out test split, 300 items per domain. Bancada scores the public development split, so expect different numbers."
+
+[[models]]
+id = "d1-omni-600m"
+name = "d1-omni 600M"
+vendor = "Liquid AI"
+family = "d1"
+kind = "decision"
+params_b = 0.59
+release_date = "2026-10-05"
+license = "LFM Open License v1.0"
+languages = ["en", "de", "es", "fr", "it", "nl", "pl", "pt", "ar", "hi", "ja", "ru", "tr", "vi", "zh"]
+modalities = ["text", "image", "audio"]
+description = "Smallest d1 System One model: decisions about text, image or audio state in one forward pass."
+hf_repo = "LiquidAI/d1-omni-600M-GGUF"
+homepage = "https://huggingface.co/LiquidAI/d1-omni-600M"
+tags = ["system-one", "omni", "tiny"]
+engine = "lmstudio"
+adapter = "systemone"
+capabilities = ["classification", "decision", "speed"]
+why_included = "The smallest System One decision model of 2026, to set a floor on size and latency."
+
+[[models.files]]
+quant = "Q8_0"
+file = "d1-omni-600M-Q8_0.gguf"
+size_bytes = 407207584
+default = true
+
+[[models.files]]
+quant = "BF16"
+file = "d1-omni-600M-BF16.gguf"
+size_bytes = 764049056
+
+[[models.reference]]
+benchmark = "Decision Index public suite v0.3"
+value = 18.3
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "d1-2B model card comparison table"
+
+[[models.reference]]
+benchmark = "DecisionBench (Hanno Labs) v1"
+value = 58.7
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "d1-2B model card comparison table"
+
+[[models.reference]]
+benchmark = "JevBench v1.4.1"
+value = 58.0
+source = "https://huggingface.co/LiquidAI/d1-2B"
+note = "d1-2B model card comparison table"
