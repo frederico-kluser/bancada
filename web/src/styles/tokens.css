@@ -1,0 +1,197 @@
+/*
+ * Bancada design tokens.
+ * Light is the default; dark is applied by the OS (prefers-color-scheme) unless the
+ * user forced a theme with <html data-theme="light|dark"> (Settings > Appearance).
+ * Chart colours were validated with the dataviz palette validator against these
+ * exact surfaces (see src/components/charts/palette.ts).
+ */
+:root {
+  color-scheme: light;
+
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text',
+    'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Cascadia Code', Consolas,
+    'Liberation Mono', monospace;
+
+  /* Type scale: 34 / 28 / 22 / 17 / 15 / 13 / 11 */
+  --fs-34: 2.125rem;
+  --fs-28: 1.75rem;
+  --fs-22: 1.375rem;
+  --fs-17: 1.0625rem;
+  --fs-15: 0.9375rem;
+  --fs-13: 0.8125rem;
+  --fs-11: 0.6875rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Surfaces & ink */
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #fafafc;
+  --elevated: #ffffff;
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-2: rgba(120, 120, 128, 0.07);
+  --fill-hover: rgba(120, 120, 128, 0.18);
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #86868b;
+  --separator: rgba(60, 60, 67, 0.13);
+  --separator-strong: rgba(60, 60, 67, 0.24);
+
+  /* Accent: fills use #0071e3 (white text 4.6:1); text/links use a darker step. */
+  --accent: #0071e3;
+  --accent-fill: #0071e3;
+  --accent-fill-hover: #0068d1;
+  --accent-fill-active: #005bb8;
+  --accent-text: #0066cc;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --on-accent: #ffffff;
+
+  /* Semantic ink (AA on surface) + soft fills */
+  --good: #1a7f37;
+  --good-soft: rgba(52, 199, 89, 0.14);
+  --warning: #9a5600;
+  --warning-soft: rgba(255, 159, 10, 0.16);
+  --danger: #d70015;
+  --danger-soft: rgba(255, 59, 48, 0.11);
+
+  --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.02), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-3: 0 4px 12px rgba(0, 0, 0, 0.08), 0 24px 64px rgba(0, 0, 0, 0.14);
+
+  --sidebar-bg: rgba(240, 240, 244, 0.78);
+  --sidebar-border: rgba(0, 0, 0, 0.07);
+  --header-bg: rgba(245, 245, 247, 0.8);
+  --focus: rgba(0, 113, 227, 0.55);
+  --overlay: rgba(0, 0, 0, 0.32);
+
+  /* Charts — validated (light surface #ffffff) */
+  --chart-grid: #e8e8ed;
+  --chart-axis: #c7c7cc;
+  --chart-ink: #1d1d1f;
+  --chart-ink-2: #6e6e73;
+  --series-1: #257de0;
+  --series-1-wash: rgba(37, 125, 224, 0.1);
+  --series-2: #f47230;
+  --series-muted: #8e8e93;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 76px;
+  --content-max: 1180px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #161617;
+    --elevated: #2c2c2e;
+    --fill: rgba(120, 120, 128, 0.24);
+    --fill-2: rgba(120, 120, 128, 0.14);
+    --fill-hover: rgba(120, 120, 128, 0.32);
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #8e8e93;
+    --separator: rgba(84, 84, 88, 0.48);
+    --separator-strong: rgba(120, 120, 128, 0.6);
+    --accent: #0a84ff;
+    --accent-fill: #0071e3;
+    --accent-fill-hover: #0077ed;
+    --accent-fill-active: #0062c4;
+    --accent-text: #2997ff;
+    --accent-soft: rgba(10, 132, 255, 0.18);
+    --good: #30d158;
+    --good-soft: rgba(48, 209, 88, 0.16);
+    --warning: #ffb340;
+    --warning-soft: rgba(255, 159, 10, 0.18);
+    --danger: #ff6961;
+    --danger-soft: rgba(255, 69, 58, 0.18);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5);
+    --shadow-3: 0 6px 16px rgba(0, 0, 0, 0.5), 0 28px 72px rgba(0, 0, 0, 0.6);
+    --sidebar-bg: rgba(30, 30, 32, 0.72);
+    --sidebar-border: rgba(255, 255, 255, 0.07);
+    --header-bg: rgba(0, 0, 0, 0.72);
+    --focus: rgba(10, 132, 255, 0.75);
+    --overlay: rgba(0, 0, 0, 0.6);
+    --chart-grid: #333336;
+    --chart-axis: #4a4a4e;
+    --chart-ink: #f5f5f7;
+    --chart-ink-2: #a1a1a6;
+    --series-1: #338ced;
+    --series-1-wash: rgba(51, 140, 237, 0.14);
+    --series-2: #e76624;
+    --series-muted: #8e8e93;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #161617;
+  --elevated: #2c2c2e;
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill-2: rgba(120, 120, 128, 0.14);
+  --fill-hover: rgba(120, 120, 128, 0.32);
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --text-3: #8e8e93;
+  --separator: rgba(84, 84, 88, 0.48);
+  --separator-strong: rgba(120, 120, 128, 0.6);
+  --accent: #0a84ff;
+  --accent-fill: #0071e3;
+  --accent-fill-hover: #0077ed;
+  --accent-fill-active: #0062c4;
+  --accent-text: #2997ff;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --good: #30d158;
+  --good-soft: rgba(48, 209, 88, 0.16);
+  --warning: #ffb340;
+  --warning-soft: rgba(255, 159, 10, 0.18);
+  --danger: #ff6961;
+  --danger-soft: rgba(255, 69, 58, 0.18);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 6px 16px rgba(0, 0, 0, 0.5), 0 28px 72px rgba(0, 0, 0, 0.6);
+  --sidebar-bg: rgba(30, 30, 32, 0.72);
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --header-bg: rgba(0, 0, 0, 0.72);
+  --focus: rgba(10, 132, 255, 0.75);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --chart-grid: #333336;
+  --chart-axis: #4a4a4e;
+  --chart-ink: #f5f5f7;
+  --chart-ink-2: #a1a1a6;
+  --series-1: #338ced;
+  --series-1-wash: rgba(51, 140, 237, 0.14);
+  --series-2: #e76624;
+  --series-muted: #8e8e93;
+}

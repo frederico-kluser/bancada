@@ -1,0 +1,113 @@
+{
+  "interface_type": "dashboard",
+  "interface_type_note": "Local benchmark lab with a dashboard (Overview), data tables and charts (Results, leaderboard, run detail), a three-step form (Run wizard) and settings. It was evaluated on the built app in light and dark themes at 1440, 1024 and 520 px, in English and pt-BR, and every main flow was driven in headless Chrome. This is the re-score after the fixes. The first pass found 1 critical issue: with the server unreachable, the Overview said 'No NVIDIA GPU detected' and showed repeated 'Bad Gateway' cards. It found 5 warnings: the leaderboard overflowed its card; the scatter axis said 'log scale' while drawing a linear axis; the run telemetry showed only the last seconds; the Duration column showed a percentage, and the page title did not match the navigation label; and the switch's on-state had 2.2:1 contrast, failing WCAG 1.4.11. It also found 10 suggestions. All of these were fixed. The first-pass score was 20 (poor): 100 − 15 − 5×7 − 10×3. Principle codes come from the uxuiprinciples free API (F.1.1.02, F.2.2.03, D.1.1.01, D.2.1.02, I.2.2.02) or from the evaluator's framework table (C.1.1.01, C.1.4.01).",
+  "overall_score": 88,
+  "band": "excellent",
+  "findings": [
+    {
+      "id": "finding-1",
+      "principle": {
+        "code": "F.1.1.02",
+        "slug": "cognitive-load",
+        "title": "Cognitive Load",
+        "part": "part-1"
+      },
+      "severity": "suggestion",
+      "message": "A completed run detail page stacks nine sections: progress grid, scores, speed, breakdown, answers, GPU charts, environment and log. There is no way to jump between them, so on a large run, readers looking for the speed table or a single wrong answer must scroll past everything else.",
+      "remediation": "Add a sticky in-page index (Scores · Speed · Answers · GPU · Environment) below the header for runs with more than four sections. Aim for one action to reach any section.",
+      "business_impact": null
+    },
+    {
+      "id": "finding-2",
+      "principle": {
+        "code": "D.1.1.01",
+        "slug": "progressive-disclosure",
+        "title": "Progressive Disclosure",
+        "part": "part-3"
+      },
+      "severity": "suggestion",
+      "message": "The Options step of the wizard shows seed and run name at the same level as sample size. Most people only need the sample size, and the seed is an expert reproducibility control.",
+      "remediation": "Keep sample size visible. Move seed and name under an 'Advanced' disclosure that stays open once a non-default value has been entered.",
+      "business_impact": null
+    },
+    {
+      "id": "finding-3",
+      "principle": {
+        "code": "C.1.1.01",
+        "slug": "consistency-and-standards",
+        "title": "Consistency and Standards",
+        "part": "part-2"
+      },
+      "severity": "suggestion",
+      "message": "Catalog data from the server is English only: task names such as 'Speed & efficiency', model descriptions and engine placement strings. In pt-BR it therefore appears inside an otherwise translated interface.",
+      "remediation": "Let the server send localized display names for tasks and placement text, or map the known task ids to dictionary entries in the UI. No English strings should remain in pt-BR chrome.",
+      "business_impact": null
+    },
+    {
+      "id": "finding-4",
+      "principle": {
+        "code": "I.2.2.02",
+        "slug": "fitts-law",
+        "title": "Fitts's Law",
+        "part": "part-4"
+      },
+      "severity": "suggestion",
+      "message": "Below about 600 px the navigation stays a 76 px icon rail on the left. On phones it takes about 20% of the width and puts targets far from the thumb.",
+      "remediation": "Under 600 px, replace the rail with a bottom tab bar of the same five destinations, with 44 px targets. This returns the full width to content.",
+      "business_impact": null
+    }
+  ],
+  "strengths": [
+    {
+      "principle": {
+        "code": "F.1.1.02",
+        "slug": "cognitive-load",
+        "title": "Cognitive Load"
+      },
+      "message": "Presets turn a full benchmark into one click that opens the review step. The run estimate (pairs, questions, time, downloads) and the per-domain sampling note answer 'how long and how big' before anything starts."
+    },
+    {
+      "principle": {
+        "code": "F.2.2.03",
+        "slug": "hicks-law",
+        "title": "Hick's Law"
+      },
+      "message": "Navigation has five destinations. Results merges runs and the leaderboard into two tabs instead of adding more navigation items."
+    },
+    {
+      "principle": {
+        "code": "D.2.1.02",
+        "slug": "visual-hierarchy",
+        "title": "Visual Hierarchy Law"
+      },
+      "message": "Each screen has one primary action, large titles and recessive chart chrome (hairline grids, ink-colored text). The leaderboard marks the best value in each column with weight, a star and screen-reader text. Numbers use tabular figures."
+    },
+    {
+      "principle": {
+        "code": "D.1.1.01",
+        "slug": "progressive-disclosure",
+        "title": "Progressive Disclosure"
+      },
+      "message": "Charts keep their exact numbers behind 'Show data table'. Model notes, published scores and the run log are collapsed until they are asked for."
+    },
+    {
+      "principle": {
+        "code": "I.2.2.02",
+        "slug": "fitts-law",
+        "title": "Fitts's Law"
+      },
+      "message": "Every control has a 44 px minimum target, including table toggles, stepper steps and segmented options. Whole run rows are clickable, and the name stays a real link."
+    },
+    {
+      "principle": {
+        "code": "C.1.4.01",
+        "slug": "error-prevention",
+        "title": "Error Prevention"
+      },
+      "message": "Canceling or deleting a run asks for confirmation first. The wizard will not advance without models or compatible benchmarks. Settings check every range before saving and say what is allowed next to the field. When the server is unreachable, the page names the cause and tells you how to start the server."
+    }
+  ],
+  "priority_fixes": ["finding-1", "finding-2", "finding-3", "finding-4"],
+  "api_enriched": false,
+  "api_note": "Install the uxuiprinciples API key for enriched findings with citations and business impact data. See uxuiprinciples.com/en/checkout"
+}
