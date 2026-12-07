@@ -12,6 +12,7 @@ import threading
 import time
 import webbrowser
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 import httpx
 from rich.console import Console
@@ -53,6 +54,32 @@ def _is_bancada(url: str) -> bool:
         return False
 
 
+def _console_guard() -> str | None:
+    """Give stdout/stderr a sink when there is no console (``pythonw -m bancada``).
+
+    A service started with ``pythonw`` gets ``sys.stdout = sys.stderr = None``; the first
+    ``print`` (rich, uvicorn logging) then raises and the server dies without a trace. Returns
+    the path of the console log when one was opened.
+    """
+    if sys.stdout is not None and sys.stderr is not None:
+        return None
+    sink: object = None
+    path: Path | None = None
+    try:
+        path = Paths.resolve().logs / "console.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sink = open(path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives for the process
+    except OSError:
+        import os
+
+        sink = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 - lives for the process
+    if sys.stdout is None:
+        sys.stdout = sink  # type: ignore[assignment]
+    if sys.stderr is None:
+        sys.stderr = sink  # type: ignore[assignment]
+    return str(path) if path is not None else None
+
+
 # ---------------------------------------------------------------------- serve
 
 
@@ -82,10 +109,12 @@ def serve(args: argparse.Namespace) -> int:
             return 1
 
     services = Services(url=url)
-    app = create_app(services, dev=args.dev, allow_remote=host not in LOOPBACK)
+    app = create_app(services, dev=args.dev, allow_remote=args.public or host not in LOOPBACK)
     console.print()
     console.print(f"  [bold]Bancada[/] {__version__}  ·  local benchmark lab for tiny LLMs and decision models")
     console.print(f"  [bold cyan]→ {url}[/]")
+    if args.public:
+        console.print("  [yellow]Public mode: any Host is accepted (put a tunnel in front, never the open network).[/]")
     if web_root() is None:
         console.print("  [yellow]The web app is not built: run `npm ci && npm run build` in web/.[/]")
     if host not in LOOPBACK:
@@ -116,7 +145,7 @@ def doctor(_: argparse.Namespace) -> int:
         services = Services()
         info = await services.system()
         lm = await services.lmstudio.status()
-        gliner = await asyncio.to_thread(services.gliner.status)
+        gliner = await asyncio.to_thread(services.gliner.status, True)
         await services.lmstudio.aclose()
         table = Table(title="Bancada doctor", show_lines=False, expand=False)
         table.add_column("Check")
@@ -509,6 +538,11 @@ def _serve_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Port (default: {DEFAULT_PORT})")
     parser.add_argument("--no-browser", action="store_true", help="Do not open the browser")
     parser.add_argument("--dev", action="store_true", help="Accept API calls from the Vite dev server")
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="Accept requests whose Host is not loopback, behind a tunnel or proxy that preserves Host",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -559,6 +593,7 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--seed", type=int)
     run_parser.add_argument("--name")
     args = parser.parse_args(argv)
+    _console_guard()
     _setup_logging(args.verbose)
     if sys.platform == "win32":
         with contextlib.suppress(Exception):

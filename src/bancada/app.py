@@ -70,8 +70,21 @@ class Services:
         if telemetry:
             self.telemetry.start()
         self.runner.start()
-        # Importing torch takes a few seconds: do it now, off the event loop.
-        self.spawn(asyncio.to_thread(self.gliner.torch_info))
+        # PyTorch is not imported here: it costs ~450 MB and only a GLiNER2 run needs it.
+        self.spawn(self._release_orphans())
+
+    async def _release_orphans(self) -> None:
+        """Unload models a previous run left loaded (a crash, a kill), so VRAM comes back."""
+        try:
+            if not await self.lmstudio.reachable(timeout=1):
+                return
+            for model in await self.lmstudio.models():
+                for instance in model.get("loaded_instances") or []:
+                    if str(instance.get("id", "")).startswith("bancada-"):
+                        log.info("Releasing a model left loaded by an earlier session: %s", instance.get("id"))
+                        await self.lmstudio.unload(instance["id"], missing_ok=True)
+        except Exception:
+            log.debug("Could not release leftover models", exc_info=True)
 
     async def stop(self) -> None:
         await self.runner.stop()
