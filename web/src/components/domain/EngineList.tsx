@@ -14,6 +14,18 @@ const PURPOSE_KEYS: Record<string, MessageKey> = {
 };
 
 /**
+ * The server sends `details` in English; for the states we know, prefer a localized sentence.
+ * Anything else (an unexpected error, an unfamiliar backend) falls back to the server's text.
+ */
+function hintFor(engine: EngineStatus, state: 'connected' | 'stopped' | 'missing'): MessageKey | null {
+  if (state === 'missing') return 'engine.hint.missing';
+  if (state === 'stopped') return 'engine.hint.stopped';
+  if (engine.gpuReady === false) return 'engine.hint.cpu';
+  if (!engine.backend) return 'engine.hint.idle'; // an in-process engine that has not loaded anything yet
+  return null;
+}
+
+/**
  * Engines Bancada drives. LM Studio is an external app: if it is missing the
  * user gets a download link; if it is installed but stopped, a Start button;
  * when running, a "Connected" state with version, backend and address.
@@ -40,6 +52,8 @@ function EngineRow({ engine }: { engine: EngineStatus }) {
   if (!engine.installed) state = 'missing';
   else if (!engine.running) state = 'stopped';
   else state = 'connected';
+  const hintKey = hintFor(engine, state);
+  const hint = hintKey ? t(hintKey) : engine.details;
 
   return (
     <li className="engine">
@@ -62,7 +76,7 @@ function EngineRow({ engine }: { engine: EngineStatus }) {
         )}
       </div>
 
-      {engine.details && (state !== 'connected' || engine.gpuReady === false) ? <p className="engine__details">{engine.details}</p> : null}
+      {hint ? <p className="engine__details">{hint}</p> : null}
 
       {state === 'connected' ? (
         <dl className="kv kv--compact">

@@ -1066,3 +1066,66 @@
 .hidden-model:first-child {
   border-top: 0;
 }
+
+/* On a phone the two dialog actions did not fit side by side and the cancel button was
+   clipped: stack them, primary first, each full width. */
+@media (max-width: 560px) {
+  .dialog {
+    width: calc(100vw - 16px);
+  }
+
+  .dialog__body {
+    padding: var(--space-5) var(--space-4) var(--space-3);
+  }
+
+  .dialog--wide .dialog__body {
+    max-height: min(84vh, 880px);
+  }
+
+  .dialog__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: var(--space-3) var(--space-4) var(--space-5);
+  }
+
+  .dialog__actions .btn {
+    width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------- tables */
+/* Six columns do not fit a phone: the run name was squeezed into five lines and half the
+   table sat outside the viewport with no sign that it was scrollable. Keep the columns that
+   identify a run, drop the secondary ones, and let the row breathe. */
+@media (max-width: 640px) {
+  .table .col-secondary {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-3);
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    width: 56%;
+  }
+
+  .table .cell-chevron {
+    width: 28px;
+    padding-inline: var(--space-1);
+  }
+
+  .table td.num:last-of-type {
+    white-space: nowrap;
+  }
+
+  /* Two lines are enough to recognise a run; the full name is on its page. */
+  .table .row-link {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}

@@ -28,9 +28,17 @@ export function RunsTable({ runs, now, compact }: { runs: readonly RunSummary[];
           <tr>
             <th scope="col">{t('results.colRun')}</th>
             <th scope="col">{t('results.colStatus')}</th>
-            {compact ? null : <th scope="col">{t('results.colModels')}</th>}
-            {compact ? null : <th scope="col">{t('results.colTasks')}</th>}
-            <th scope="col" className="num">
+            {compact ? null : (
+              <th scope="col" className="col-secondary">
+                {t('results.colModels')}
+              </th>
+            )}
+            {compact ? null : (
+              <th scope="col" className="col-secondary">
+                {t('results.colTasks')}
+              </th>
+            )}
+            <th scope="col" className="num col-secondary">
               {t('results.colDuration')}
             </th>
             <th scope="col" className="num">
@@ -62,9 +70,9 @@ export function RunsTable({ runs, now, compact }: { runs: readonly RunSummary[];
                     <StatusChip status={run.status} />
                   )}
                 </td>
-                {compact ? null : <td className="tabular">{tp('common.models', run.models.length)}</td>}
-                {compact ? null : <td className="tabular">{tp('common.tasks', run.tasks.length)}</td>}
-                <td className="num">{formatDuration(runDuration(run, now), locale)}</td>
+                {compact ? null : <td className="tabular col-secondary">{tp('common.models', run.models.length)}</td>}
+                {compact ? null : <td className="tabular col-secondary">{tp('common.tasks', run.tasks.length)}</td>}
+                <td className="num col-secondary">{formatDuration(runDuration(run, now), locale)}</td>
                 <td className="num muted">
                   <time dateTime={run.createdAt}>{formatRelative(run.createdAt, locale, now)}</time>
                 </td>
