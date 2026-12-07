@@ -1,6 +1,6 @@
 [project]
 name = "bancada"
-version = "0.2.1"
+version = "0.3.0"
 description = "Local benchmark lab for tiny LLMs and decision models (SOM). Runs on your own GPU through LM Studio and GLiNER2, with a clean web UI."
 readme = "README.md"
 license = "Apache-2.0"
