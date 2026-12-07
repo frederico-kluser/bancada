@@ -1,4 +1,4 @@
-import { ChevronRight, CircleCheck, Download, Ellipsis, FlaskConical, SquareArrowOutUpRight, Trash, X } from 'lucide-react';
+import { ChevronRight, CircleCheck, CircleMinus, Download, Ellipsis, FlaskConical, SquareArrowOutUpRight, Trash, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useLive } from '../../app/live';
@@ -109,6 +109,22 @@ export function ModelCard({ model }: { model: ModelEntry }) {
             </Button>
             {menuOpen ? (
               <ul className="menu__list" role="menu" aria-label={t('models.menu', { name: model.name })}>
+                {model.downloaded ? (
+                  <li role="none">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="menu__item"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmDelete(true);
+                      }}
+                    >
+                      <Trash size={15} aria-hidden="true" />
+                      {t('models.deleteFiles', { size: formatBytes(model.sizeOnDiskBytes, locale) })}
+                    </button>
+                  </li>
+                ) : null}
                 <li role="none">
                   <button
                     type="button"
@@ -119,7 +135,7 @@ export function ModelCard({ model }: { model: ModelEntry }) {
                       setConfirmRemove(true);
                     }}
                   >
-                    <Trash size={15} aria-hidden="true" />
+                    <CircleMinus size={15} aria-hidden="true" />
                     {t('models.removeFromCatalog')}
                   </button>
                 </li>
@@ -238,16 +254,6 @@ export function ModelCard({ model }: { model: ModelEntry }) {
                 {t('models.openInLmStudio')}
               </a>
             ) : null}
-            <Button
-              variant="danger"
-              size="sm"
-              iconOnly
-              aria-label={t('models.deleteTitle', { name: model.name })}
-              title={t('models.delete')}
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash size={16} aria-hidden="true" />
-            </Button>
           </>
         ) : fromFile ? null : (
           <>

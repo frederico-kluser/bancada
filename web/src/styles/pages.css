@@ -1174,3 +1174,44 @@
     flex-wrap: wrap;
   }
 }
+
+/* ------------------------------------------------------ responsive polish */
+/* The wizard's primary action followed the whole model list: on a laptop and on a phone
+   it was below the fold. Sticking it to the bottom keeps "Continue" one glance away. */
+.wizard__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin-top: var(--space-2);
+  padding: var(--space-3) 0 var(--space-2);
+  background: linear-gradient(to top, var(--bg) 72%, transparent);
+}
+
+@media (max-width: 640px) {
+  .wizard__footer {
+    bottom: 64px; /* above the bottom tab bar */
+    padding-bottom: var(--space-3);
+  }
+}
+
+/* On a phone the status chip and the ⋯ menu squeezed the title into three lines. */
+.model-card__title {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .model-card__header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .model-card__header-actions {
+    justify-content: space-between;
+  }
+
+  .model-card__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-4);
+  }
+}

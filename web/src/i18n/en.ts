@@ -124,6 +124,10 @@ export const en = {
   'engine.failedToast': '{name} couldn’t start',
   'engine.purpose.lmstudio': 'LLMs and native decision models',
   'engine.purpose.gliner2': 'GLiNER decision models, in-process on PyTorch',
+  'engine.hint.missing': 'Not installed on this machine.',
+  'engine.hint.stopped': 'Installed, but its local server is off.',
+  'engine.hint.cpu': 'PyTorch found no GPU here: GLiNER models will run on the CPU.',
+  'engine.hint.idle': 'Ready. PyTorch loads on the first GLiNER2 run, to keep idle memory low.',
 
   'models.title': 'Models',
   'models.subtitle': 'Curated models released in 2026 with up to 2B parameters.',
@@ -156,6 +160,7 @@ export const en = {
   'models.cancelDownload': 'Cancel download',
   'models.downloadedWithSize': 'Downloaded · {size}',
   'models.delete': 'Delete',
+  'models.deleteFiles': 'Delete the downloaded files ({size})',
   'models.deleteTitle': 'Delete {name}?',
   'models.deleteText': 'This frees {size} on your disk. You can download it again at any time.',
   'models.deletedToast': '{name} deleted',
