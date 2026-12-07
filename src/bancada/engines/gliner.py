@@ -11,6 +11,7 @@ from __future__ import annotations
 import gc
 import importlib.metadata
 import logging
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -37,6 +38,11 @@ def _version(package: str) -> str | None:
         return importlib.metadata.version(package)
     except importlib.metadata.PackageNotFoundError:
         return None
+
+
+def _torch_loaded() -> bool:
+    """True when PyTorch is already in memory (it costs ~450 MB; a long-lived server should not pay it idle)."""
+    return "torch" in sys.modules
 
 
 class GlinerRuntime:
@@ -73,10 +79,12 @@ class GlinerRuntime:
         self._torch_info = info
         return info
 
-    def status(self) -> EngineStatus:
+    def status(self, probe: bool = False) -> EngineStatus:
+        """Engine state. Without ``probe`` it never imports PyTorch, so an idle server stays small."""
         gliner = _version("gliner2")
-        info = self.torch_info() if gliner else {}
-        installed = bool(gliner and info.get("torch"))
+        warm = probe or _torch_loaded()
+        info = self.torch_info() if (gliner and warm) else {}
+        installed = bool(gliner)
         backend = None
         if info.get("torch"):
             accel = f"CUDA {info['cuda']}" if info.get("device") == "cuda" else info.get("device", "cpu").upper()
@@ -84,6 +92,8 @@ class GlinerRuntime:
         details = None
         if not installed:
             details = "Install the Python dependencies with `uv sync` (gliner2 + PyTorch)."
+        elif not warm:
+            details = "Idle: PyTorch loads on the first GLiNER2 run."
         elif info.get("device") == "cpu":
             details = "PyTorch has no GPU here: GLiNER models will run on the CPU."
         elif self.model_id:
@@ -97,15 +107,16 @@ class GlinerRuntime:
             busy=self.busy,
             version=gliner,
             backend=backend,
-            gpu_ready=info.get("device") in ("cuda", "mps"),
+            gpu_ready=(info.get("device") in ("cuda", "mps")) if warm else None,
             details=details,
         )
 
     def versions(self) -> dict[str, str]:
-        info = self.torch_info()
+        info = self._torch_info if _torch_loaded() else {}
         out = {
             "gliner2": _version("gliner2") or "-",
-            "torch": str(info.get("torch") or "-"),
+            # The package version is enough here; importing torch just to print its version would cost 450 MB.
+            "torch": str(info.get("torch") or _version("torch") or "-"),
             "transformers": _version("transformers") or "-",
         }
         if info.get("cuda"):

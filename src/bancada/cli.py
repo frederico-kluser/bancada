@@ -82,10 +82,12 @@ def serve(args: argparse.Namespace) -> int:
             return 1
 
     services = Services(url=url)
-    app = create_app(services, dev=args.dev, allow_remote=host not in LOOPBACK)
+    app = create_app(services, dev=args.dev, allow_remote=args.public or host not in LOOPBACK)
     console.print()
     console.print(f"  [bold]Bancada[/] {__version__}  ·  local benchmark lab for tiny LLMs and decision models")
     console.print(f"  [bold cyan]→ {url}[/]")
+    if args.public:
+        console.print("  [yellow]Public mode: any Host is accepted (put a tunnel in front, never the open network).[/]")
     if web_root() is None:
         console.print("  [yellow]The web app is not built: run `npm ci && npm run build` in web/.[/]")
     if host not in LOOPBACK:
@@ -116,7 +118,7 @@ def doctor(_: argparse.Namespace) -> int:
         services = Services()
         info = await services.system()
         lm = await services.lmstudio.status()
-        gliner = await asyncio.to_thread(services.gliner.status)
+        gliner = await asyncio.to_thread(services.gliner.status, True)
         await services.lmstudio.aclose()
         table = Table(title="Bancada doctor", show_lines=False, expand=False)
         table.add_column("Check")
@@ -509,6 +511,11 @@ def _serve_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Port (default: {DEFAULT_PORT})")
     parser.add_argument("--no-browser", action="store_true", help="Do not open the browser")
     parser.add_argument("--dev", action="store_true", help="Accept API calls from the Vite dev server")
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="Accept requests whose Host is not loopback, behind a tunnel or proxy that preserves Host",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
