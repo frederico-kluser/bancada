@@ -51,7 +51,9 @@ def test_versions_does_not_import_torch(monkeypatch):
     versions = runtime.versions()
 
     assert versions["gliner2"] and versions["gliner2"] != "-"
-    assert versions["torch"] != "-"  # read from the package metadata, not from an import
+    # The version comes from the package metadata (or "-" when torch is not installed, as in CI);
+    # what matters is that asking for it did not import torch.
+    assert versions["torch"] == (G._version("torch") or "-")
 
 
 async def test_services_start_does_not_import_torch(monkeypatch, tmp_path):

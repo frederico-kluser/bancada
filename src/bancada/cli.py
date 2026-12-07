@@ -12,6 +12,7 @@ import threading
 import time
 import webbrowser
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 import httpx
 from rich.console import Console
@@ -51,6 +52,32 @@ def _is_bancada(url: str) -> bool:
         return httpx.get(f"{url}/api/health", timeout=1.5).json().get("ok") is True
     except (httpx.HTTPError, ValueError):
         return False
+
+
+def _console_guard() -> str | None:
+    """Give stdout/stderr a sink when there is no console (``pythonw -m bancada``).
+
+    A service started with ``pythonw`` gets ``sys.stdout = sys.stderr = None``; the first
+    ``print`` (rich, uvicorn logging) then raises and the server dies without a trace. Returns
+    the path of the console log when one was opened.
+    """
+    if sys.stdout is not None and sys.stderr is not None:
+        return None
+    sink: object = None
+    path: Path | None = None
+    try:
+        path = Paths.resolve().logs / "console.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sink = open(path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives for the process
+    except OSError:
+        import os
+
+        sink = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 - lives for the process
+    if sys.stdout is None:
+        sys.stdout = sink  # type: ignore[assignment]
+    if sys.stderr is None:
+        sys.stderr = sink  # type: ignore[assignment]
+    return str(path) if path is not None else None
 
 
 # ---------------------------------------------------------------------- serve
@@ -566,6 +593,7 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--seed", type=int)
     run_parser.add_argument("--name")
     args = parser.parse_args(argv)
+    _console_guard()
     _setup_logging(args.verbose)
     if sys.platform == "win32":
         with contextlib.suppress(Exception):
